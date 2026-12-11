@@ -44,6 +44,9 @@
   .modal .box { background: #fff; border-radius: 16px; padding: 22px; max-width: 560px; margin: 30px auto; font-size: 20px; }
   .modal .box p { margin: 10px 0; }
   .modal .box img { max-width: 100%; border-radius: 10px; margin-top: 10px; }
+  .storefront-thumb { width: 76px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid #DDD; }
+  .storefront-none { display: inline-block; width: 76px; height: 56px; line-height: 56px; text-align: center; border-radius: 8px; border: 1px dashed #CCC; color: #AAA; font-size: 15px; background: #FAFAFA; }
+  #storefrontPhotoPreview img { max-width: 100%; border-radius: 10px; margin-top: 10px; }
   .warn { color: #D32F2F; font-weight: bold; font-size: 22px; }
   #ocrStatus, #foodOcrStatus, #voucherOcrStatus { font-size: 18px; color: #1565C0; min-height: 26px; margin: 4px 0 10px; white-space: pre-wrap; word-break: break-all; }
   .hint { font-size: 17px; color: #888; }
@@ -95,7 +98,7 @@
     <button id="exportBtn" class="fullbtn blue">导出 Excel（带照片）</button>
     <div id="listStatus"></div>
     <table id="tbl">
-      <thead><tr><th>序号</th><th>营业执照</th><th>负责人</th><th>电话</th><th>门头</th><th>类别</th><th>阶段</th><th>时间</th><th>购买记录</th></tr></thead>
+      <thead><tr><th>序号</th><th>门头照片</th><th>营业执照</th><th>负责人</th><th>电话</th><th>门头</th><th>类别</th><th>阶段</th><th>时间</th><th>购买记录</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table>
   </div>
@@ -144,6 +147,15 @@
     <input id="f-phone" type="tel" inputmode="tel" placeholder="例如：13991952804">
     <label>门头（选填）</label>
     <input id="f-storefront" type="text" placeholder="例如：老李家肉丁胡辣汤">
+    <label>门头照片（选填）</label>
+    <div class="btnrow">
+      <button id="storefrontCameraBtn" class="orange" type="button">📷 拍照</button>
+      <button id="storefrontAlbumBtn" class="blue" type="button">🖼️ 相册选</button>
+    </div>
+    <input id="storefrontCameraFile" type="file" accept="image/*" capture="environment" hidden>
+    <input id="storefrontAlbumFile" type="file" accept="image/*" hidden>
+    <div id="storefrontPhotoPreview"></div>
+    <div id="storefrontPhotoName" class="hint"></div>
     <label>类别</label>
     <select id="f-category">
       <option>社会餐饮</option>
@@ -222,7 +234,7 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v2.7"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v2.8"; /* 页面版本：部署后用它核对线上是不是最新版 */
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
@@ -234,6 +246,8 @@ var pendingMerchant = null;
 var selectedPhotoFile = null;
 var editingId = null;      /* 正在编辑的商户 id；新增时为 null */
 var existingPhotoUrl = ""; /* 编辑时该商户已有的照片 URL；没换新照片就留着 */
+var selectedStorefrontPhotoFile = null; /* 新选的门头照片文件；没选为 null */
+var existingStorefrontPhotoUrl = "";   /* 编辑时该商户已有的门头照片 URL；没换新照片就留着 */
 var dupMerchant = null;    /* 查重命中的已存在商户（供“查看这家”打开详情） */
 
 /* ===== 工具 ===== */
@@ -271,6 +285,7 @@ function openEdit(m) {
   resetForm();
   editingId = m.id;
   existingPhotoUrl = m.photo || "";
+  existingStorefrontPhotoUrl = m.storefrontPhoto || "";
   $("formTitle").textContent = "编辑商户";
   $("f-license").value = m.license || "";
   $("f-licenseCode").value = m.licenseCode || "";
@@ -304,6 +319,10 @@ function openEdit(m) {
   $("f-pushed").value = m.pushed || "";
   $("f-pushUnit").value = m.pushUnit || "安康赢";
   if (m.photo) $("photoName").textContent = "已有照片（不换就留着，上面识别可替换）：" + m.photo.split("/").pop();
+  if (m.storefrontPhoto) {
+    $("storefrontPhotoName").textContent = "已有门头照片（不换就留着）：" + m.storefrontPhoto.split("/").pop();
+    $("storefrontPhotoPreview").innerHTML = "<img src='" + esc(m.storefrontPhoto) + "' alt='门头照片'>";
+  }
   $("detailModal").style.display = "none";
   updateFoodLabel();
   $("formWrap").hidden = false;
@@ -311,7 +330,7 @@ function openEdit(m) {
 }
 function displayName(m) { return m.storefront || m.license || ""; }
 function normalizeMerchant(m) {
-  var d = { id: 0, license: "", licenseCode: "", person: "", phone: "", storefront: "", address: "", category: "", stage: "", date: "", purchase: "", orderNo: "", orderTime: "", photo: "", foodLicenseNo: "", acceptStage: "", onsite: "", pushed: "", pushUnit: "" };
+  var d = { id: 0, license: "", licenseCode: "", person: "", phone: "", storefront: "", storefrontPhoto: "", address: "", category: "", stage: "", date: "", purchase: "", orderNo: "", orderTime: "", photo: "", foodLicenseNo: "", acceptStage: "", onsite: "", pushed: "", pushUnit: "" };
   for (var k in d) if (m && m[k] != null) d[k] = m[k];
   return d;
 }
@@ -437,7 +456,8 @@ function renderHome() {
   matches.forEach(function (m) {
     var div = document.createElement("div");
     div.className = "matchcard";
-    div.innerHTML = "<b>" + esc(displayName(m)) + "</b> <span class='bought'>已购买</span><br>" +
+    div.innerHTML = "<b>" + esc(m.license) + "</b> <span class='bought'>已购买</span><br>" +
+      (m.storefront ? "<span class='hint'>" + esc(m.storefront) + "</span><br>" : "") +
       "<span>负责人：" + esc(m.person) + "</span><br>" +
       (m.phone ? "<span>电话：<a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a></span><br>" : "") +
       ((m.category || m.stage) ? "<span class='hint'>" + esc([m.category, m.stage].filter(Boolean).join(" · ")) + "</span>" : "");
@@ -458,10 +478,11 @@ function renderTable() {
     var tr = document.createElement("tr");
     tr.innerHTML =
       "<td data-label='序号'>" + (i + 1) + "</td>" +
+      "<td data-label='门头照片'>" + (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' class='storefront-thumb' alt='门头照片'>" : "<span class='storefront-none'>无照片</span>") + "</td>" +
       "<td data-label='营业执照'>" + esc(m.license) + "</td>" +
       "<td data-label='负责人'>" + esc(m.person) + "</td>" +
       "<td data-label='电话'>" + (m.phone ? "<a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a>" : "—") + "</td>" +
-      "<td data-label='门头'>" + esc(displayName(m)) + "</td>" +
+      "<td data-label='门头'>" + esc(m.storefront || "—") + "</td>" +
       "<td data-label='类别'>" + esc(m.category || "—") + "</td>" +
       "<td data-label='阶段'>" + esc(m.stage || "—") + "</td>" +
       "<td data-label='时间'>" + esc(m.date) + "</td>" +
@@ -476,7 +497,8 @@ $("listSearch").addEventListener("input", renderTable);
 /* ===== 详情（含删除） ===== */
 function fieldRow(label, v) { return v ? "<p><b>" + label + "：</b>" + esc(v) + "</p>" : ""; }
 function showDetail(m) {
-  var h = "<h2>" + esc(displayName(m)) + "</h2>" +
+  var h = (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' alt='门头照片' style='width:100%;border-radius:12px;margin-bottom:6px'>" : "") +
+    "<h2>" + esc(displayName(m)) + "</h2>" +
     fieldRow("营业执照", m.license) +
     fieldRow("营业执照代码", m.licenseCode) +
     fieldRow("负责人", m.person) +
@@ -543,6 +565,7 @@ $("f-stage").addEventListener("change", function () {
 function resetForm() {
   editingId = null;
   existingPhotoUrl = "";
+  existingStorefrontPhotoUrl = "";
   dupMerchant = null;
   $("formTitle").textContent = "添加商户";
   ["f-license", "f-licenseCode", "f-person", "f-phone", "f-storefront", "f-address", "f-foodLicenseNo", "f-orderNo", "f-orderTime", "f-stageOther", "f-pushUnit"].forEach(function (id) { $(id).value = ""; });
@@ -559,9 +582,12 @@ function resetForm() {
   $("f-pushed").value = "";
   $("f-pushUnit").value = "安康赢";
   $("moreFields").open = false;
-  ["licenseCameraFile", "licenseAlbumFile", "foodCameraFile", "foodAlbumFile", "voucherCameraFile", "voucherAlbumFile"].forEach(function (id) { $(id).value = ""; });
+  ["licenseCameraFile", "licenseAlbumFile", "foodCameraFile", "foodAlbumFile", "voucherCameraFile", "voucherAlbumFile", "storefrontCameraFile", "storefrontAlbumFile"].forEach(function (id) { $(id).value = ""; });
   selectedPhotoFile = null;
+  selectedStorefrontPhotoFile = null;
   $("photoName").textContent = "";
+  $("storefrontPhotoName").textContent = "";
+  $("storefrontPhotoPreview").innerHTML = "";
   $("ocrStatus").textContent = "";
   $("foodOcrStatus").textContent = "";
   $("voucherOcrStatus").textContent = "";
@@ -585,6 +611,24 @@ function setPhotoFile(file) {
   selectedPhotoFile = file || null;
   $("photoName").textContent = file ? ("已选照片：" + file.name) : "";
 }
+/* ===== 门头照片：拍照/相册选，选完显示预览（选填，不选也能保存） ===== */
+function setStorefrontPhotoFile(file) {
+  selectedStorefrontPhotoFile = file || null;
+  var prev = $("storefrontPhotoPreview");
+  if (file) {
+    $("storefrontPhotoName").textContent = "已选门头照片：" + file.name;
+    var r = new FileReader();
+    r.onload = function () { prev.innerHTML = "<img src='" + String(r.result) + "' alt='门头照片'>"; };
+    r.readAsDataURL(file);
+  } else {
+    $("storefrontPhotoName").textContent = "";
+    prev.innerHTML = "";
+  }
+}
+$("storefrontCameraBtn").addEventListener("click", function () { $("storefrontCameraFile").click(); });
+$("storefrontAlbumBtn").addEventListener("click", function () { $("storefrontAlbumFile").click(); });
+$("storefrontCameraFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; setStorefrontPhotoFile(f); });
+$("storefrontAlbumFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; setStorefrontPhotoFile(f); });
 
 /* ===== OCR 通用 ===== */
 function loadImageFile(file) {
@@ -1139,6 +1183,7 @@ $("saveBtn").addEventListener("click", function () {
     orderNo: $("f-orderNo").value.trim(),
     orderTime: $("f-orderTime").value.trim(),
     photo: existingPhotoUrl || "",
+    storefrontPhoto: existingStorefrontPhotoUrl || "",
     foodLicenseNo: $("f-foodLicenseNo").value.trim(),
     acceptStage: $("f-acceptStage").value,
     onsite: $("f-onsite").value,
@@ -1196,10 +1241,16 @@ async function doSave(m) {
       body.photoBase64 = await fileToBase64(selectedPhotoFile);
       body.photoExt = (selectedPhotoFile.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
     }
+    if (selectedStorefrontPhotoFile) {
+      $("saveStatus").textContent = "正在上传门头照片…";
+      body.storefrontPhotoBase64 = await fileToBase64(selectedStorefrontPhotoFile);
+      body.storefrontPhotoExt = (selectedStorefrontPhotoFile.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    }
     $("saveStatus").textContent = "正在写入记录…";
     var r = await apiCall(body);
     if (r.id && !m.id) m.id = r.id; /* 编辑时已有 id，绝不能被覆盖 */
     if (r.photoUrl) m.photo = r.photoUrl;
+    if (r.storefrontPhotoUrl) m.storefrontPhoto = r.storefrontPhotoUrl;
     var idx = -1;
     for (var i = 0; i < merchants.length; i++) if (merchants[i].id === m.id) { idx = i; break; }
     if (idx >= 0) merchants[idx] = m; else merchants.push(m);
@@ -1272,6 +1323,19 @@ async function buildWorkbook(list) {
             }
           }
         } catch (e) { /* 这家照片失败就留空，继续导别的 */ }
+      }
+      if (m.storefrontPhoto && /^https?:\/\//.test(m.storefrontPhoto)) {
+        try {
+          var sext = photoExt(m.storefrontPhoto);
+          if (sext) {
+            var sb64 = await fetchPhotoBase64(m.storefrontPhoto);
+            if (sb64) {
+              var simgId = wb.addImage({ base64: sb64, extension: sext });
+              ws.addImage(simgId, { tl: { col: 12, row: r - 1 }, ext: { width: 150, height: 110 } });
+              ws.getRow(r).height = 90;
+            }
+          }
+        } catch (e) { /* 这家门头照片失败就留空，继续导别的 */ }
       }
     }
   }
