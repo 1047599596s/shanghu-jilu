@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>商户购买记录</title>
+<title>互联网AI商户统计</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 16px; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 19px; line-height: 1.6; color: #222; background: #FFF8EF; }
@@ -68,7 +68,7 @@
 
   <!-- 密码门 -->
   <div id="gate">
-    <h1>商户购买记录</h1>
+    <h1>互联网AI商户统计</h1>
     <p style="font-size:20px">请输入密码进入</p>
     <input id="pwdInput" type="password" inputmode="numeric" autocomplete="off" placeholder="4位密码" style="text-align:center;font-size:26px;letter-spacing:8px">
     <button id="pwdBtn" class="fullbtn green">进 入</button>
@@ -77,7 +77,7 @@
 
   <!-- 首页：只放搜索和添加 -->
   <div id="home" hidden>
-    <h1>商户购买记录</h1>
+    <h1>互联网AI商户统计</h1>
     <button id="addBtn" class="fullbtn green">＋ 添加商户</button>
     <input id="search" type="search" placeholder="🔍 输入门头、负责人、营业执照、电话或许可证号搜索">
     <div id="notFound">没买过 / 记录里没有这家商户</div>
@@ -222,7 +222,7 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v2.5"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v2.7"; /* 页面版本：部署后用它核对线上是不是最新版 */
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
@@ -545,12 +545,15 @@ function resetForm() {
   existingPhotoUrl = "";
   dupMerchant = null;
   $("formTitle").textContent = "添加商户";
-  ["f-license", "f-licenseCode", "f-person", "f-phone", "f-storefront", "f-address", "f-foodLicenseNo", "f-product", "f-price", "f-orderNo", "f-orderTime", "f-stageOther", "f-pushUnit"].forEach(function (id) { $(id).value = ""; });
+  ["f-license", "f-licenseCode", "f-person", "f-phone", "f-storefront", "f-address", "f-foodLicenseNo", "f-orderNo", "f-orderTime", "f-stageOther", "f-pushUnit"].forEach(function (id) { $(id).value = ""; });
   $("f-category").value = "社会餐饮";
   $("f-stage").value = "已购买未安装";
   $("f-stageOther").hidden = true;
   $("f-date").value = todayISO();
-  $("f-paystatus").value = "待付款（未支付）";
+  /* 购买信息默认预填：几乎每家都一样（安康赢摄像头、299 元、已付款），用户仍可手动改 */
+  $("f-product").value = "安康赢";
+  $("f-price").value = "299";
+  $("f-paystatus").value = "已付款";
   $("f-acceptStage").value = "是";
   $("f-onsite").value = "";
   $("f-pushed").value = "";
@@ -945,7 +948,7 @@ async function handleFoodFile(file) {
 $("foodCameraFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; handleFoodFile(f); });
 $("foodAlbumFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; handleFoodFile(f); });
 
-/* ===== 购买截图识别（商品/价格/订单号/下单时间/付款状态） ===== */
+/* ===== 购买截图识别（只认订单号和下单时间；商品/价格/付款状态已默认预填，不覆盖） ===== */
 function extractVoucher(rawText) {
   var f = {};
   var text = String(rawText || "");
@@ -961,28 +964,6 @@ function extractVoucher(rawText) {
     var dm = t.match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?/);
     if (dm) f.orderTime = dm[1] + "-" + String(dm[2]).padStart(2, "0") + "-" + String(dm[3]).padStart(2, "0");
   }
-  var pm = ts.match(/(?:实付|应付|总计|合计|金额|商品总额|需支付|支付金额)[^¥\d]{0,8}¥?([\d,]+\.\d{1,2})/);
-  if (!pm) { var y = ts.match(/¥([\d,]+\.\d{1,2})/); if (y) pm = y; }
-  if (!pm) { var nums = ts.match(/(\d+\.\d{2})/g); if (nums) pm = [null, nums[nums.length - 1]]; }
-  if (pm) f.price = pm[1].replace(/,/g, "");
-  if (/待付款|未支付|待支付/.test(ts)) f.paystatus = "待付款（未支付）";
-  else if (/已支付|已付款|支付成功|交易成功/.test(ts)) f.paystatus = "已付款";
-  var lines = text.split(/\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 3; });
-  var bad = /订单|下单|时间|支付|金额|总计|合计|实付|应付|电话|地址|门头|商户|发票|配送|收货|¥/;
-  var prod = "";
-  for (var i = 0; i < lines.length; i++) {
-    if (/摄像头|套装|主机|存储卡/.test(lines[i])) { prod = lines[i]; break; }
-  }
-  if (!prod) {
-    var best = "";
-    for (var j = 0; j < lines.length; j++) {
-      var l2 = lines[j].replace(/¥.*/, "").trim();
-      if (!bad.test(l2) && l2.length > best.length && /[\u4e00-\u9fa5]/.test(l2)) best = l2;
-    }
-    prod = best;
-  }
-  prod = prod.replace(/¥.*/, "").replace(/×\s*\d+.*/, "").trim();
-  if (prod) f.product = prod.slice(0, 80);
   return f;
 }
 $("voucherCameraBtn").addEventListener("click", function () { $("voucherCameraFile").click(); });
@@ -991,23 +972,20 @@ async function handleVoucherFile(file) {
   if (!file) return;
   var st = $("voucherOcrStatus");
   st.textContent = "正在准备识别…";
-  /* 1) 先试百度通用文字识别（云端，订单号和价格比本地准） */
+  /* 1) 先试百度通用文字识别（云端，订单号和下单时间比本地准） */
   try {
     var vb64 = await downscaleBase64(file);
     var vtext = await baiduGeneralOcr(vb64);
     if (vtext) {
       var vv = extractVoucher(vtext);
-      if (vv.orderNo || vv.product) {
-        if (vv.product) $("f-product").value = vv.product;
-        if (vv.price) $("f-price").value = vv.price;
+      if (vv.orderNo || vv.orderTime) {
         if (vv.orderNo) $("f-orderNo").value = vv.orderNo;
         if (vv.orderTime) $("f-orderTime").value = vv.orderTime;
-        if (vv.paystatus) $("f-paystatus").value = vv.paystatus;
         setPhotoFile(file);
-        st.textContent = "百度识别完成，商品、价格、订单号、下单时间已填好，请核对，认错了直接改。这张截图已作为购买照片。";
+        st.textContent = "百度识别完成，订单号、下单时间已填好，请核对，认错了直接改。这张截图已作为购买照片。";
         return;
       }
-      st.textContent = "云端识别没认出购买信息，正在用本地识别再试…";
+      st.textContent = "云端识别没认出订单号和下单时间，正在用本地识别再试…";
     } else {
       st.textContent = "云端识别没返回结果，正在用本地识别再试…";
     }
@@ -1020,19 +998,16 @@ async function handleVoucherFile(file) {
     var found = null;
     for (var j = 0; j < texts.length; j++) {
       var v = extractVoucher(texts[j]);
-      if (v.orderNo || v.product) { found = v; break; }
+      if (v.orderNo || v.orderTime) { found = v; break; }
     }
     if (found) {
-      if (found.product) $("f-product").value = found.product;
-      if (found.price) $("f-price").value = found.price;
       if (found.orderNo) $("f-orderNo").value = found.orderNo;
       if (found.orderTime) $("f-orderTime").value = found.orderTime;
-      if (found.paystatus) $("f-paystatus").value = found.paystatus;
       setPhotoFile(file);
-      st.textContent = "识别完成，商品、价格、订单号、下单时间已填好，请核对，认错了直接改。这张截图已作为购买照片。";
+      st.textContent = "识别完成，订单号、下单时间已填好，请核对，认错了直接改。这张截图已作为购买照片。";
     } else {
       setPhotoFile(file);
-      st.textContent = "没有认出购买信息，已把这张图留作购买照片，请手动填写商品等信息。";
+      st.textContent = "没有认出订单号和下单时间，已把这张图留作购买照片，请手动填写。";
     }
   } catch (e) {
     setPhotoFile(file);
@@ -1314,7 +1289,7 @@ $("exportBtn").addEventListener("click", async function () {
     var buf = await wb.xlsx.writeBuffer();
     var blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     var d = new Date();
-    var fn = "商户购买记录-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".xlsx";
+    var fn = "互联网AI商户统计-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".xlsx";
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = fn;
