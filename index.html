@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>商户购买记录</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 19px; line-height: 1.6; color: #222; background: #FFF8EF; }
+  h1 { font-size: 26px; margin: 8px 0 16px; color: #5B3A22; text-align: center; }
+  h2 { font-size: 22px; color: #5B3A22; margin: 0 0 14px; }
+  input, select, textarea { font-size: 20px; padding: 14px; width: 100%; border: 2px solid #999; border-radius: 10px; background: #fff; margin: 6px 0 14px; }
+  label { font-weight: bold; font-size: 20px; color: #333; }
+  button { font-size: 21px; font-weight: bold; padding: 15px 22px; min-height: 58px; border: none; border-radius: 12px; cursor: pointer; color: #fff; background: #5B3A22; }
+  button:active { opacity: .75; }
+  button:disabled { opacity: .5; }
+  button.green { background: #2E7D32; }
+  button.blue { background: #1565C0; }
+  button.grey { background: #777; }
+  button.orange { background: #E65100; }
+  .btnrow { display: flex; gap: 12px; margin: 14px 0; }
+  .btnrow button { flex: 1; }
+  .fullbtn { width: 100%; margin: 10px 0; }
+  #gate { max-width: 520px; margin: 90px auto 0; text-align: center; background: #fff; border-radius: 16px; padding: 28px 22px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  #gate h1 { margin-top: 0; }
+  #gateErr { color: #D32F2F; font-weight: bold; font-size: 20px; min-height: 28px; }
+  #search { font-size: 21px; }
+  #notFound { display: none; color: #D32F2F; font-weight: bold; font-size: 22px; text-align: center; padding: 26px 10px; background: #FDECEA; border-radius: 12px; margin: 12px 0; }
+  #status { font-size: 18px; color: #666; min-height: 26px; margin: 6px 0; }
+  #count { font-size: 18px; color: #666; text-align: center; margin: 12px 0 30px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+  th { background: #F1E4D2; color: #5B3A22; font-size: 19px; padding: 13px 8px; text-align: left; border-bottom: 2px solid #D8C3A5; }
+  td { font-size: 18px; padding: 13px 8px; border-bottom: 1px solid #EEE; vertical-align: top; word-break: break-all; }
+  tr { cursor: pointer; }
+  tr:hover { background: #FFF3E0; }
+  td a { color: #1565C0; font-weight: bold; text-decoration: none; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 2px 12px rgba(0,0,0,.12); margin: 12px 0; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; padding: 18px; overflow-y: auto; }
+  .modal .box { background: #fff; border-radius: 16px; padding: 22px; max-width: 560px; margin: 30px auto; font-size: 20px; }
+  .modal .box p { margin: 10px 0; }
+  .modal .box img { max-width: 100%; border-radius: 10px; margin-top: 10px; }
+  .warn { color: #D32F2F; font-weight: bold; font-size: 22px; }
+  #ocrStatus { font-size: 18px; color: #1565C0; min-height: 26px; margin: 4px 0 10px; white-space: pre-wrap; word-break: break-all; }
+  .hint { font-size: 17px; color: #888; }
+  @media (max-width: 760px) {
+    body { font-size: 20px; padding: 12px; }
+    table, thead, tbody, th, td, tr { display: block; }
+    thead { display: none; }
+    table { background: transparent; }
+    tr { background: #fff; border: 2px solid #E0D3BF; border-radius: 12px; margin-bottom: 14px; padding: 6px 0; }
+    td { border: none; padding: 8px 14px; }
+    td::before { content: attr(data-label) "："; font-weight: bold; color: #5B3A22; }
+    .btnrow { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 密码门 -->
+  <div id="gate">
+    <h1>商户购买记录</h1>
+    <p style="font-size:20px">请输入密码进入</p>
+    <input id="pwdInput" type="password" inputmode="numeric" autocomplete="off" placeholder="4位密码" style="text-align:center;font-size:26px;letter-spacing:8px">
+    <button id="pwdBtn" class="fullbtn green">进 入</button>
+    <div id="gateErr"></div>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="app" hidden>
+    <h1>商户购买记录</h1>
+    <input id="search" type="search" placeholder="🔍 输入门头、负责人、营业执照或电话搜索">
+    <div id="notFound">没买过 / 记录里没有这家商户</div>
+    <div id="status"></div>
+    <div class="btnrow">
+      <button id="addBtn" class="green">＋ 添加商户</button>
+      <button id="exportBtn" class="blue">导出 Excel</button>
+    </div>
+    <table id="tbl">
+      <thead><tr><th>序号</th><th>营业执照</th><th>负责人</th><th>电话</th><th>门头</th><th>时间</th><th>购买记录</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="count"></div>
+  </div>
+
+  <!-- 添加商户表单 -->
+  <div id="formWrap" class="card" hidden>
+    <h2>添加商户</h2>
+    <button id="ocrBtn" class="fullbtn orange">📷 拍营业执照识别</button>
+    <input id="licenseFile" type="file" accept="image/*" capture="environment" hidden>
+    <div id="ocrStatus"></div>
+    <p class="hint">识别完请核对一下，认错了直接改。</p>
+    <label>营业执照 *</label>
+    <input id="f-license" type="text" placeholder="例如：西安曲江新区李素科肉丁胡辣汤店">
+    <label>负责人 *</label>
+    <input id="f-person" type="text" placeholder="例如：李素科">
+    <label>地址（执照上的住所/经营场所）</label>
+    <input id="f-address" type="text" placeholder="识别自动填，也可手动填">
+    <label>电话 *</label>
+    <input id="f-phone" type="tel" inputmode="tel" placeholder="例如：13991952804">
+    <label>门头 *</label>
+    <input id="f-storefront" type="text" placeholder="例如：老李家肉丁胡辣汤">
+    <label>时间</label>
+    <input id="f-date" type="text">
+    <label>购买商品</label>
+    <input id="f-product" type="text" placeholder="例如：安康赢摄像头 WIFI套装版">
+    <label>价格（元）</label>
+    <input id="f-price" type="text" inputmode="decimal" placeholder="例如：299">
+    <label>付款状态</label>
+    <select id="f-paystatus"><option>待付款（未支付）</option><option>已付款</option></select>
+    <label>订单号（选填）</label>
+    <input id="f-orderNo" type="text" placeholder="选填">
+    <label>下单时间（选填）</label>
+    <input id="f-orderTime" type="text" placeholder="例如：2026-12-11 11:25:34">
+    <label>购买照片（选填，凭证截图）</label>
+    <input id="photoFile" type="file" accept="image/*" capture="environment">
+    <div id="photoName" class="hint"></div>
+    <div class="btnrow">
+      <button id="saveBtn" class="green">保 存</button>
+      <button id="cancelFormBtn" class="grey">取 消</button>
+    </div>
+    <div id="saveStatus" style="font-size:18px;color:#1565C0;min-height:26px"></div>
+  </div>
+
+  <!-- 重复提醒 -->
+  <div id="dupModal" class="modal">
+    <div class="box">
+      <p class="warn">⚠️ 这家已经加过了</p>
+      <p id="dupInfo"></p>
+      <p>还要继续加吗？</p>
+      <div class="btnrow">
+        <button id="dupYes" class="orange">还是要加</button>
+        <button id="dupNo" class="grey">取 消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详情 -->
+  <div id="detailModal" class="modal">
+    <div class="box" id="detailBox"></div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+/* ===== 配置 ===== */
+var OWNER = "1047599596s";
+var REPO = "shanghu-jilu";
+var DATA_PATH = "data/merchants.json";
+var API_BASE = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/";
+var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
+var APP_PASSWORD = "6789";
+/* 钥匙（GitHub token）不写在页面里，第一次加商户时粘贴一次，存在本机浏览器里 */
+function getToken() { try { return localStorage.getItem("shanghu-gh-token") || ""; } catch (e) { return ""; } }
+function setToken(t) { try { localStorage.setItem("shanghu-gh-token", t); } catch (e) {} }
+function clearToken() { try { localStorage.removeItem("shanghu-gh-token"); } catch (e) {} }
+function askToken() {
+  var t = prompt("第一次加商户，需要粘贴一把钥匙（只用粘贴一次，之后会自动记住）。\n请把钥匙粘贴到这里：");
+  if (t) { t = t.trim(); if (t) { setToken(t); return t; } }
+  return "";
+}
+var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+var XLSX_CDN = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+
+var SEED = { merchants: [{ id: 1, license: "西安曲江新区（大明宫）李素科肉丁胡辣汤店", person: "李素科", phone: "13991952804", storefront: "老李家肉丁胡辣汤", address: "", date: "2026年12月11日", purchase: "安康赢互联网+AI监管（明厨亮灶）专用摄像头 WIFI套装版（主机+存储卡） ¥299×1件 待付款（未支付）", orderNo: "20261211112534005417", orderTime: "2026-12-11 11:25:34", photo: "" }] };
+
+/* ===== 状态 ===== */
+var merchants = [];
+var fileSha = null;
+var pendingMerchant = null;
+
+/* ===== 工具 ===== */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function normKey(s) { return String(s || "").replace(/[\s\u3000]+/g, ""); }
+function todayCN() { var d = new Date(); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日"; }
+function b64ToUtf8(b64) { var bin = atob(b64.replace(/\s/g, "")); var bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder("utf-8").decode(bytes); }
+function utf8ToB64(str) { var bytes = new TextEncoder().encode(str); var bin = ""; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
+function loadScript(url) {
+  return new Promise(function (resolve, reject) {
+    var s = document.createElement("script");
+    s.src = url; s.onload = resolve; s.onerror = function () { reject(new Error("加载失败")); };
+    document.head.appendChild(s);
+  });
+}
+function fileToBase64(file) {
+  return new Promise(function (resolve, reject) {
+    var r = new FileReader();
+    r.onload = function () { resolve(String(r.result).split(",")[1] || ""); };
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+function purchaseText(m) {
+  var s = m.purchase || "";
+  if (m.orderNo) s += " 订单号：" + m.orderNo;
+  if (m.orderTime) s += " 下单时间：" + m.orderTime;
+  return s;
+}
+
+/* ===== 密码门 ===== */
+function unlock() {
+  if ($("pwdInput").value.trim() === APP_PASSWORD) {
+    try { sessionStorage.setItem("shanghu-unlocked", "1"); } catch (e) {}
+    $("gate").hidden = true;
+    $("app").hidden = false;
+    loadData();
+  } else {
+    $("gateErr").textContent = "密码不对，请重试";
+    $("pwdInput").value = "";
+    $("pwdInput").focus();
+  }
+}
+$("pwdBtn").addEventListener("click", unlock);
+$("pwdInput").addEventListener("keydown", function (e) { if (e.key === "Enter") unlock(); });
+try {
+  if (sessionStorage.getItem("shanghu-unlocked") === "1") {
+    $("gate").hidden = true;
+    $("app").hidden = false;
+    loadData();
+  }
+} catch (e) {}
+
+/* ===== 数据：读 GitHub ===== */
+function ghHeaders() {
+  return { "Authorization": "token " + getToken(), "Accept": "application/vnd.github+json", "Content-Type": "application/json" };
+}
+/* 公开读取：直接读公开的 raw 文件，不用钥匙，任何人打开都能看 */
+async function fetchMerchants() {
+  var res = await fetch(RAW_BASE + DATA_PATH + "?t=" + Date.now());
+  if (res.status === 404) return { merchants: JSON.parse(JSON.stringify(SEED.merchants)), sha: null, missing: true };
+  if (!res.ok) throw new Error("读取失败（" + res.status + "）");
+  var data = await res.json();
+  return { merchants: data.merchants || [], sha: null, missing: false };
+}
+/* 写回前用：走 API 拿最新内容和文件 SHA，需要钥匙 */
+async function fetchMerchantsAuthed() {
+  var res = await fetch(API_BASE + DATA_PATH, { headers: ghHeaders() });
+  if (res.status === 401) { clearToken(); throw new Error("钥匙不对或已过期，请重新粘贴钥匙"); }
+  if (res.status === 404) return { merchants: JSON.parse(JSON.stringify(SEED.merchants)), sha: null, missing: true };
+  if (!res.ok) throw new Error("读取失败（" + res.status + "）");
+  var j = await res.json();
+  var data = JSON.parse(b64ToUtf8(j.content || ""));
+  return { merchants: data.merchants || [], sha: j.sha || null, missing: false };
+}
+async function loadData() {
+  $("status").textContent = "正在加载…";
+  try {
+    var r = await fetchMerchants();
+    merchants = r.merchants;
+    fileSha = r.sha;
+    $("status").textContent = r.missing ? "表格里还没有数据，显示的是第一家商户。" : "";
+  } catch (e) {
+    merchants = JSON.parse(JSON.stringify(SEED.merchants));
+    fileSha = null;
+    $("status").textContent = "网络异常，暂时显示第一家商户，请检查网络后刷新。";
+  }
+  renderTable();
+}
+
+/* ===== 表格 + 搜索 ===== */
+function renderTable() {
+  var q = normKey($("search").value);
+  var list = merchants;
+  if (q) {
+    list = merchants.filter(function (m) {
+      var hay = normKey(m.storefront) + normKey(m.person) + normKey(m.license) + normKey(m.phone);
+      return hay.indexOf(q) !== -1;
+    });
+  }
+  var tb = $("tbody");
+  tb.innerHTML = "";
+  list.forEach(function (m, i) {
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td data-label="序号">' + (i + 1) + '</td>' +
+      '<td data-label="营业执照">' + esc(m.license) + '</td>' +
+      '<td data-label="负责人">' + esc(m.person) + '</td>' +
+      '<td data-label="电话"><a href="tel:' + esc(m.phone) + '">' + esc(m.phone) + '</a></td>' +
+      '<td data-label="门头">' + esc(m.storefront) + '</td>' +
+      '<td data-label="时间">' + esc(m.date) + '</td>' +
+      '<td data-label="购买记录">' + esc(purchaseText(m)) + '</td>';
+    tr.addEventListener("click", function () { showDetail(m); });
+    tb.appendChild(tr);
+  });
+  $("notFound").style.display = (q && list.length === 0) ? "block" : "none";
+  $("count").textContent = q ? ("找到 " + list.length + " 家") : ("共 " + merchants.length + " 家商户（点一行查看照片和订单）");
+}
+$("search").addEventListener("input", renderTable);
+
+/* ===== 详情 ===== */
+function showDetail(m) {
+  var h = "<h2>" + esc(m.storefront || m.license) + "</h2>" +
+    "<p><b>营业执照：</b>" + esc(m.license) + "</p>" +
+    "<p><b>负责人：</b>" + esc(m.person) + "</p>" +
+    "<p><b>电话：</b><a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a></p>" +
+    "<p><b>门头：</b>" + esc(m.storefront) + "</p>" +
+    (m.address ? "<p><b>地址：</b>" + esc(m.address) + "</p>" : "") +
+    "<p><b>时间：</b>" + esc(m.date) + "</p>" +
+    "<p><b>购买记录：</b>" + esc(m.purchase || "—") + "</p>" +
+    (m.orderNo ? "<p><b>订单号：</b>" + esc(m.orderNo) + "</p>" : "") +
+    (m.orderTime ? "<p><b>下单时间：</b>" + esc(m.orderTime) + "</p>" : "") +
+    (m.photo ? "<p><b>购买凭证照片：</b></p><img src='" + esc(m.photo) + "' alt='购买凭证'>" : "<p class='hint'>没有购买凭证照片</p>") +
+    "<button class='fullbtn grey' onclick=\"document.getElementById('detailModal').style.display='none'\">关 闭</button>";
+  $("detailBox").innerHTML = h;
+  $("detailModal").style.display = "block";
+}
+$("detailModal").addEventListener("click", function (e) { if (e.target === this) this.style.display = "none"; });
+
+/* ===== 添加商户表单 ===== */
+$("addBtn").addEventListener("click", function () {
+  $("formWrap").hidden = false;
+  $("f-date").value = todayCN();
+  $("formWrap").scrollIntoView({ behavior: "smooth" });
+});
+$("cancelFormBtn").addEventListener("click", function () {
+  $("formWrap").hidden = true;
+  $("saveStatus").textContent = "";
+});
+$("photoFile").addEventListener("change", function () {
+  $("photoName").textContent = this.files && this.files[0] ? ("已选照片：" + this.files[0].name) : "";
+});
+
+/* ===== 营业执照识别 ===== */
+function loadImageFile(file) {
+  return new Promise(function (resolve, reject) {
+    var r = new FileReader();
+    r.onload = function () {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = reject;
+      img.src = String(r.result);
+    };
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+function rotatedDataUrl(img, angle) {
+  var rad = angle * Math.PI / 180;
+  var w = img.naturalWidth, h = img.naturalHeight;
+  var cw = (angle === 0) ? w : h, ch = (angle === 0) ? h : w;
+  var c = document.createElement("canvas");
+  c.width = cw; c.height = ch;
+  var ctx = c.getContext("2d");
+  ctx.translate(cw / 2, ch / 2);
+  ctx.rotate(rad);
+  ctx.drawImage(img, -w / 2, -h / 2);
+  return c.toDataURL("image/jpeg", 0.85);
+}
+function isJunkPerson(s) {
+  return /经营|注册|组成|住所|场所|类型|名称|统一|信用|代码|副本|营业|范围|机关|个人|形式|日期|项目/.test(s);
+}
+function cleanStart(s) {
+  return String(s || "").replace(/^[^\u4e00-\u9fa5a-zA-Z0-9]+/, "");
+}
+function validAddress(s) {
+  return s && s.length >= 6 && /省|市|区|县|路|街|号|巷|村|幢|栋|层|室|小区/.test(s);
+}
+function extractLicense(text, allowFallback) {
+  // 去掉全部空白和断字连字符（执照 OCR 常把“名称”断成“名-称”）
+  var t = String(text || "").replace(/[\s\-—·]+/g, "");
+  var f = {}, m, i;
+  // 名称（标签法）
+  m = t.match(/名称(.+?)(?:类型|组成形式|统一社会信用代码|注册资本|法定代表人|经营者|注册日期|经营场所|住所|登记机关)/);
+  if (m) f.license = cleanStart(m[1]);
+  // 负责人 / 经营者（标签法；“经营者”常被误读成“经车者”）
+  m = t.match(/法定代表人(.+?)(?:注册资本|住所|成立日期|经营范围|登记机关|统一社会信用代码)/);
+  if (m && !isJunkPerson(m[1])) f.person = cleanStart(m[1]);
+  if (!f.person) {
+    m = t.match(/(?:经营者|经车者)(.+?)(?:组成形式|注册日期|经营场所|经营范围|登记机关|统一社会信用代码)/);
+    if (m && !isJunkPerson(m[1])) f.person = cleanStart(m[1]);
+  }
+  // 住所 / 经营场所（标签法；地址一般不超 45 字，遇到经营范围/一般项目就停）
+  var addrEnd = "(?:注册资本|成立日期|经营范围|登记机关|统一社会信用代码|一般项目|许可项目|组成形式|$)";
+  m = t.match(new RegExp("住所(.{1,45}?)" + addrEnd));
+  if (m && validAddress(m[1])) f.address = cleanStart(m[1]);
+  if (!f.address) {
+    m = t.match(new RegExp("经营场所(.{1,45}?)" + addrEnd));
+    if (m && validAddress(m[1])) f.address = cleanStart(m[1]);
+  }
+  if (allowFallback) {
+    if (!f.license) {
+      // 兜底：找带地名、结尾是店/馆/中心/公司的名字
+      var cands = t.match(/[\u4e00-\u9fa5]{6,40}(?:面馆|餐饮店|维修中心|有限公司|公司|店|馆|中心)/g) || [];
+      for (i = 0; i < cands.length; i++) {
+        if (/市|区|县|镇|路|街/.test(cands[i]) && !/经营范围|经营者|法定代表人|统一社会信用代码/.test(cands[i])) { f.license = cleanStart(cands[i]); break; }
+      }
+    }
+    if (!f.person) {
+      var pm = t.match(/(?:经营者|经车者|法定代表人)([\u4e00-\u9fa5]{2,4})/);
+      if (pm && !isJunkPerson(pm[1])) f.person = cleanStart(pm[1]);
+    }
+    if (!f.address) {
+      // 兜底：找带路/街/号的地名地址，且不能就是执照名本身
+      var am = t.match(/(陕西省|西安市)[\u4e00-\u9fa5\d]{6,60}/g) || [];
+      for (i = 0; i < am.length; i++) {
+        if (/路|街|号|巷|村|幢|栋|层|室|小区/.test(am[i]) && am[i] !== f.license) { f.address = am[i]; break; }
+      }
+    }
+  }
+  return f;
+}
+$("ocrBtn").addEventListener("click", function () { $("licenseFile").click(); });
+$("licenseFile").addEventListener("change", async function () {
+  var file = this.files && this.files[0];
+  if (!file) return;
+  var st = $("ocrStatus");
+  st.textContent = "正在准备识别…";
+  try {
+    if (typeof Tesseract === "undefined") {
+      st.textContent = "正在加载识别组件（需要联网）…";
+      await loadScript(TESS_CDN);
+    }
+  } catch (e) {
+    st.textContent = "识别组件加载失败（需要联网），请检查网络后重试，也可以手动填写。";
+    return;
+  }
+  try {
+    var img = await loadImageFile(file);
+    var angles = [0, 90, -90];
+    var texts = [];
+    for (var k = 0; k < angles.length; k++) {
+      st.textContent = "正在识别…（方向 " + angles[k] + "°，第 " + (k + 1) + "/3 次）";
+      var url = rotatedDataUrl(img, angles[k]);
+      var res = await Tesseract.recognize(url, "chi_sim");
+      texts.push((res && res.data && res.data.text) || "");
+    }
+    var found = null;
+    var j;
+    for (j = 0; j < texts.length; j++) {
+      var f1 = extractLicense(texts[j], false);
+      if (f1.license) { found = f1; break; }
+    }
+    if (!found) {
+      for (j = 0; j < texts.length; j++) {
+        var f2 = extractLicense(texts[j], true);
+        if (f2.license) { found = f2; break; }
+      }
+    }
+    if (found) {
+      if (found.license) $("f-license").value = found.license;
+      if (found.person) $("f-person").value = found.person;
+      if (found.address) $("f-address").value = found.address;
+      st.textContent = "识别完成，请核对上面三项，认错了直接改。";
+    } else {
+      st.textContent = "没有认出营业执照信息，请换个角度重拍，或手动填写。";
+    }
+  } catch (e) {
+    st.textContent = "识别失败，请换个角度重拍，或手动填写。";
+  }
+});
+
+/* ===== 保存：查重 + 上传照片 + 写回 GitHub ===== */
+function findDuplicate(m) {
+  var l = normKey(m.license), p = normKey(m.person), t = normKey(m.phone);
+  return merchants.find(function (x) {
+    return (l && normKey(x.license) === l) || (p && normKey(x.person) === p) || (t && normKey(x.phone) === t);
+  }) || null;
+}
+$("saveBtn").addEventListener("click", function () {
+  var m = {
+    id: 0,
+    license: $("f-license").value.trim(),
+    person: $("f-person").value.trim(),
+    address: $("f-address").value.trim(),
+    phone: $("f-phone").value.trim(),
+    storefront: $("f-storefront").value.trim(),
+    date: $("f-date").value.trim() || todayCN(),
+    purchase: "",
+    orderNo: $("f-orderNo").value.trim(),
+    orderTime: $("f-orderTime").value.trim(),
+    photo: ""
+  };
+  if (!m.license || !m.person || !m.phone || !m.storefront) {
+    $("saveStatus").textContent = "请先填好营业执照、负责人、电话、门头。";
+    return;
+  }
+  var parts = [];
+  var product = $("f-product").value.trim();
+  var price = $("f-price").value.trim();
+  if (product) parts.push(product);
+  if (price) parts.push("¥" + price + "×1件");
+  parts.push($("f-paystatus").value);
+  m.purchase = parts.join(" ");
+  var dup = findDuplicate(m);
+  if (dup) {
+    pendingMerchant = m;
+    $("dupInfo").textContent = "门头：" + dup.storefront + "　负责人：" + dup.person + "　电话：" + dup.phone;
+    $("dupModal").style.display = "block";
+    return;
+  }
+  doSave(m);
+});
+$("dupNo").addEventListener("click", function () {
+  $("dupModal").style.display = "none";
+  pendingMerchant = null;
+});
+$("dupYes").addEventListener("click", function () {
+  $("dupModal").style.display = "none";
+  if (pendingMerchant) { var m = pendingMerchant; pendingMerchant = null; doSave(m); }
+});
+$("dupModal").addEventListener("click", function (e) { if (e.target === this) { this.style.display = "none"; pendingMerchant = null; } });
+
+async function uploadPhoto(file) {
+  var ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  var path = "photos/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+  var b64 = await fileToBase64(file);
+  var res = await fetch(API_BASE + path, {
+    method: "PUT", headers: ghHeaders(),
+    body: JSON.stringify({ message: "上传购买凭证 " + path, content: b64 })
+  });
+  if (res.status === 401) { clearToken(); throw new Error("钥匙不对或已过期，请重新粘贴钥匙"); }
+  if (!res.ok) throw new Error("照片上传失败（" + res.status + "）");
+  return RAW_BASE + path;
+}
+async function putMerchants(list, sha) {
+  var body = { message: "更新商户购买记录", content: utf8ToB64(JSON.stringify({ merchants: list })) };
+  if (sha) body.sha = sha;
+  var res = await fetch(API_BASE + DATA_PATH, { method: "PUT", headers: ghHeaders(), body: JSON.stringify(body) });
+  if (res.status === 401) { clearToken(); throw new Error("钥匙不对或已过期，请重新粘贴钥匙"); }
+  if (res.status === 409) return { conflict: true };
+  if (!res.ok) throw new Error("保存失败（" + res.status + "）");
+  var j = await res.json();
+  return { conflict: false, sha: (j.content && j.content.sha) || sha };
+}
+async function doSave(m) {
+  var btn = $("saveBtn");
+  btn.disabled = true;
+  $("saveStatus").textContent = "正在保存…";
+  try {
+    if (!getToken()) {
+      var t = askToken();
+      if (!t) { $("saveStatus").textContent = "没有粘贴钥匙，这次没有保存。"; btn.disabled = false; return; }
+    }
+    var photoFile = $("photoFile").files && $("photoFile").files[0];
+    if (photoFile) {
+      $("saveStatus").textContent = "正在上传照片…";
+      m.photo = await uploadPhoto(photoFile);
+    }
+    $("saveStatus").textContent = "正在写入记录…";
+    var latest = await fetchMerchantsAuthed();
+    var list = latest.merchants.slice();
+    var maxId = 0;
+    list.forEach(function (x) { if (x.id > maxId) maxId = x.id; });
+    m.id = maxId + 1;
+    list.push(m);
+    var r = await putMerchants(list, latest.sha);
+    if (r.conflict) {
+      var retry = await fetchMerchantsAuthed();
+      var list2 = retry.merchants.slice();
+      var maxId2 = 0;
+      list2.forEach(function (x) { if (x.id > maxId2) maxId2 = x.id; });
+      m.id = maxId2 + 1;
+      list2.push(m);
+      r = await putMerchants(list2, retry.sha);
+      if (r.conflict) throw new Error("保存冲突，请刷新后重试");
+      merchants = list2;
+    } else {
+      merchants = list;
+    }
+    fileSha = r.sha || fileSha;
+    $("saveStatus").textContent = "已保存。";
+    $("formWrap").hidden = true;
+    ["f-license", "f-person", "f-address", "f-phone", "f-storefront", "f-product", "f-price", "f-orderNo", "f-orderTime"].forEach(function (id) { $(id).value = ""; });
+    $("photoFile").value = "";
+    $("photoName").textContent = "";
+    $("ocrStatus").textContent = "";
+    $("status").textContent = "已保存。";
+    renderTable();
+  } catch (e) {
+    $("saveStatus").textContent = "保存失败：" + (e && e.message ? e.message : "网络异常") + "，请检查网络后重试。";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ===== 导出 Excel ===== */
+$("exportBtn").addEventListener("click", async function () {
+  try {
+    if (typeof XLSX === "undefined") {
+      $("status").textContent = "正在加载导出组件（需要联网）…";
+      await loadScript(XLSX_CDN);
+    }
+  } catch (e) {
+    $("status").textContent = "导出组件加载失败（需要联网），请检查网络后重试。";
+    return;
+  }
+  try {
+    var rows = [["序号", "营业执照", "负责人", "电话", "门头", "时间", "购买记录"]];
+    merchants.forEach(function (m, i) {
+      rows.push([i + 1, m.license, m.person, m.phone, m.storefront, m.date, purchaseText(m)]);
+    });
+    var ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [{ wch: 6 }, { wch: 42 }, { wch: 12 }, { wch: 15 }, { wch: 20 }, { wch: 14 }, { wch: 70 }];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "商户购买记录");
+    var d = new Date();
+    var fn = "商户购买记录-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".xlsx";
+    XLSX.writeFile(wb, fn);
+    $("status").textContent = "已导出 " + fn;
+  } catch (e) {
+    $("status").textContent = "导出失败，请重试。";
+  }
+});
+</script>
+</body>
+</html>
