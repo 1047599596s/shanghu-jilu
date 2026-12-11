@@ -47,6 +47,8 @@
   .warn { color: #D32F2F; font-weight: bold; font-size: 22px; }
   #ocrStatus, #foodOcrStatus, #voucherOcrStatus { font-size: 18px; color: #1565C0; min-height: 26px; margin: 4px 0 10px; white-space: pre-wrap; word-break: break-all; }
   .hint { font-size: 17px; color: #888; }
+  .ocrsec { background: #FFF3E0; border: 2px solid #E65100; border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  .ocrsec h3 { margin: 0 0 12px; font-size: 22px; color: #5B3A22; }
   details { margin: 6px 0 10px; }
   details summary { font-size: 20px; font-weight: bold; color: #5B3A22; cursor: pointer; padding: 8px 0; }
   @media (max-width: 760px) {
@@ -101,10 +103,37 @@
   <!-- 添加商户表单 -->
   <div id="formWrap" class="card" hidden>
     <h2>添加商户</h2>
-    <button id="ocrBtn" class="fullbtn orange">📷 拍营业执照识别</button>
-    <input id="licenseFile" type="file" accept="image/*" capture="environment" hidden>
-    <div id="ocrStatus"></div>
-    <p class="hint">识别完请核对一下，认错了直接改。</p>
+    <div class="ocrsec">
+      <h3>先拍照识别，自动填好再核对</h3>
+      <label>营业执照识别</label>
+      <div class="btnrow">
+        <button id="licenseCameraBtn" class="orange" type="button">📷 拍照识别</button>
+        <button id="licenseAlbumBtn" class="blue" type="button">🖼️ 相册识别</button>
+      </div>
+      <input id="licenseCameraFile" type="file" accept="image/*" capture="environment" hidden>
+      <input id="licenseAlbumFile" type="file" accept="image/*" hidden>
+      <div id="ocrStatus"></div>
+      <p class="hint">识别完请核对一下，认错了直接改。</p>
+      <label>许可证识别</label>
+      <div class="btnrow">
+        <button id="foodCameraBtn" class="orange" type="button">📷 拍照识别</button>
+        <button id="foodAlbumBtn" class="blue" type="button">🖼️ 相册识别</button>
+      </div>
+      <input id="foodCameraFile" type="file" accept="image/*" capture="environment" hidden>
+      <input id="foodAlbumFile" type="file" accept="image/*" hidden>
+      <div id="foodOcrStatus"></div>
+      <p class="hint">拍食品经营许可证或小餐饮经营许可证，自动填许可证号。</p>
+      <label>购买截图识别</label>
+      <div class="btnrow">
+        <button id="voucherCameraBtn" class="orange" type="button">📷 拍照识别</button>
+        <button id="voucherAlbumBtn" class="blue" type="button">🖼️ 相册识别</button>
+      </div>
+      <input id="voucherCameraFile" type="file" accept="image/*" capture="environment" hidden>
+      <input id="voucherAlbumFile" type="file" accept="image/*" hidden>
+      <div id="voucherOcrStatus"></div>
+      <p class="hint">传购买截图会自动填商品、价格、订单号、下单时间，还会把这张截图当作购买照片。没认出信息也会把照片留下来。</p>
+      <div id="photoName" class="hint"></div>
+    </div>
     <label>营业执照 *</label>
     <input id="f-license" type="text" placeholder="例如：西安曲江新区李素科肉丁胡辣汤店">
     <label>营业执照代码（选填，识别自动填）</label>
@@ -134,9 +163,6 @@
     <input id="f-address" type="text" placeholder="识别自动填，也可手动填">
     <label id="foodLicenseLabel">食品经营许可证号（选填）</label>
     <input id="f-foodLicenseNo" type="text" placeholder="例如：JY26101020077255">
-    <button id="foodOcrBtn" class="fullbtn orange">📷 拍许可证识别</button>
-    <input id="foodLicenseFile" type="file" accept="image/*" capture="environment" hidden>
-    <div id="foodOcrStatus"></div>
     <label>时间</label>
     <input id="f-date" type="date">
     <label>购买商品（选填）</label>
@@ -149,18 +175,6 @@
     <input id="f-orderNo" type="text" placeholder="选填">
     <label>下单时间（选填）</label>
     <input id="f-orderTime" type="text" placeholder="例如：2026-12-11 11:25:34">
-    <button id="voucherOcrBtn" class="fullbtn orange">🧾 上传购买截图识别</button>
-    <input id="voucherFile" type="file" accept="image/*" hidden>
-    <div id="voucherOcrStatus"></div>
-    <p class="hint">传购买截图会自动填商品、价格、订单号、下单时间，还会把这张截图当作购买照片。</p>
-    <label>购买照片（选填）</label>
-    <div class="btnrow">
-      <button id="photoCameraBtn" class="orange" type="button">📷 拍照</button>
-      <button id="photoAlbumBtn" class="blue" type="button">🖼️ 从相册选</button>
-    </div>
-    <input id="photoCameraFile" type="file" accept="image/*" capture="environment" hidden>
-    <input id="photoAlbumFile" type="file" accept="image/*" hidden>
-    <div id="photoName" class="hint"></div>
     <details id="moreFields">
       <summary>更多（受理、施工、推送）</summary>
       <label>受理阶段</label>
@@ -210,7 +224,7 @@ var APP_PASSWORD = "6789";
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
-var SEED = {"merchants": [{"id": 1, "license": "西安曲江新区（大明宫）李素科肉丁胡辣汤店", "licenseCode": "", "person": "李素科", "phone": "13991952804", "storefront": "老李家肉丁胡辣汤", "address": "", "category": "", "stage": "", "date": "2026年12月11日", "purchase": "安康赢互联网+AI监管（明厨亮灶）专用摄像头 WIFI套装版（主机+存储卡） ¥299×1件 待付款（未支付）", "orderNo": "20261211112534005417", "orderTime": "2026-12-11 11:25:34", "photo": "", "foodLicenseNo": "", "acceptStage": "", "onsite": "", "pushed": "", "pushUnit": ""}, {"id": 2, "license": "西安市大明宫遗址区诚信成葫芦头泡馍馆", "licenseCode": "92610133MA6UKCJC6Q", "person": "张素娟", "phone": "15349243441", "storefront": "", "address": "西安市大明宫遗址区八府庄北路2号", "category": "社会餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "JY26101020077255", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 3, "license": "西安市新城区关中品聚福川菜湘菜馆", "licenseCode": "92610102MADM1JMN63", "person": "司军纳", "phone": "18220337076", "storefront": "", "address": "陕西省西安市新城区八府庄北路双元巷水泥制管厂家属院2号楼1号商铺", "category": "社会餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "陕XCY20246101021198", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 4, "license": "西安市新城区娇湘阁餐饮店（个体工商户）", "licenseCode": "92610102MAKCU8Q64C", "person": "王波", "phone": "13299188446", "storefront": "", "address": "陕西省西安市新城区含元路八府庄园安置小区19号楼一层三、四号", "category": "社会餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "JY26101021025616", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 5, "license": "西安市新城区回坊福升泡馍馆", "licenseCode": "92610102MABRRAJE18", "person": "李福升", "phone": "13895345533", "storefront": "", "address": "陕西省西安市新城区含元路八府庄园8号楼一层东3号", "category": "社会餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "JY26101020231551", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 6, "license": "西安曲江新区（大明宫）丰民凉皮店", "licenseCode": "92610133MA6U88QR79", "person": "李红峰", "phone": "13572288050", "storefront": "", "address": "西安市新城区含元路158号保亿风景大院16号楼1单元10105室", "category": "社会餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "JY26101020235257", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 7, "license": "西安市新城区小浩餐饮店(个体工商户)", "licenseCode": "", "person": "王龙", "phone": "", "storefront": "", "address": "", "category": "社会餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "", "acceptStage": "", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 8, "license": "西安市新城区杨志伟手擀菠菜面馆", "licenseCode": "", "person": "", "phone": "", "storefront": "", "address": "", "category": "社会餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "", "acceptStage": "", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 9, "license": "西安曲江新区尚百隆包子店", "licenseCode": "92610133MA6TP76E2J", "person": "谢乾", "phone": "", "storefront": "", "address": "西安市新城区东元西路水泥制管厂家属院16号楼6单元1-1号门面", "category": "小餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "陕XC/20256101021140", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 10, "license": "西安市新城区马尔布都牛肉拉面店", "licenseCode": "92610102MA7C3BKB4N", "person": "马二卜都", "phone": "", "storefront": "", "address": "陕西省西安市新城区东元西路甲字42号16号楼6012号商铺", "category": "小餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "陕XCY20266101020522", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 11, "license": "西安市新城区盛唐李记川香快餐店(个体工商户)", "licenseCode": "92610102MAE5LXME6A", "person": "李海成", "phone": "", "storefront": "", "address": "陕西省西安市新城区八府庄北路水泥制管厂家属院门面房六号商铺", "category": "小餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "陕XCY20246101021715", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 12, "license": "西安市新城区张兴超手工鲜水饺店(个体工商户)", "licenseCode": "92610133MA6UAY6P59", "person": "张兴超", "phone": "", "storefront": "", "address": "西安市新城区八府庄北路145号(水泥制管厂家属院门口)门面房", "category": "小餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 13, "license": "西安市新城区王家秦镇米皮小吃店", "licenseCode": "92610102MAC8A61466", "person": "王亚锋", "phone": "", "storefront": "", "address": "陕西省西安市新城区太华路街道东元西路42号八府庄小区16幢8单元102室", "category": "小餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "陕XCY20266101020886", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 14, "license": "西安曲江新区程赛赛刀削面店", "licenseCode": "92610133MAB0PUXW7F", "person": "程海滨", "phone": "", "storefront": "", "address": "陕西省西安市新城区含元路八府庄小区16一2单元104号", "category": "小餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "XCY61010220210056", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 15, "license": "西安市新城区小陈渭北时辰包子店", "licenseCode": "92610102MAKJ74T717", "person": "张艳妮", "phone": "", "storefront": "", "address": "陕西省西安市新城区太华路街道丹凤门社区八府庄一坊 82 号颐和小区 17 号楼商铺一层 3 号", "category": "小餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "", "acceptStage": "是", "onsite": "", "pushed": "", "pushUnit": "安康赢"}, {"id": 16, "license": "西安市新城区王老四秦镇米皮八府庄店", "licenseCode": "", "person": "王永科", "phone": "", "storefront": "", "address": "", "category": "小餐饮", "stage": "已购买未安装", "date": "2026年12月11日", "purchase": "", "orderNo": "", "orderTime": "", "photo": "", "foodLicenseNo": "XCY61010220220205", "acceptStage": "", "onsite": "", "pushed": "", "pushUnit": "安康赢"}]};
+var SEED = {"merchants":[{"id":1,"license":"西安曲江新区（大明宫）李素科肉丁胡辣汤店","licenseCode":"","person":"李素科","phone":"13991952804","storefront":"老李家肉丁胡辣汤","address":"","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"安康赢互联网+AI监管（明厨亮灶）专用摄像头 WIFI套装版（主机+存储卡） ¥299×1件 待付款（未支付）","orderNo":"20261211112534005417","orderTime":"2026-12-11 11:25:34","photo":"","foodLicenseNo":"","acceptStage":"","onsite":"","pushed":"","pushUnit":""},{"id":2,"license":"西安市大明宫遗址区诚信成葫芦头泡馍馆","licenseCode":"92610133MA6UKCJC6Q","person":"张素娟","phone":"15349243441","storefront":"","address":"西安市大明宫遗址区八府庄北路2号","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"JY26101020077255","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":3,"license":"西安市新城区关中品聚福川菜湘菜馆","licenseCode":"92610102MADM1JMN63","person":"司军纳","phone":"18220337076","storefront":"","address":"陕西省西安市新城区八府庄北路双元巷水泥制管厂家属院2号楼1号商铺","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"陕XCY20246101021198","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":4,"license":"西安市新城区娇湘阁餐饮店（个体工商户）","licenseCode":"92610102MAKCU8Q64C","person":"王波","phone":"13299188446","storefront":"","address":"陕西省西安市新城区含元路八府庄园安置小区19号楼一层三、四号","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"JY26101021025616","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":5,"license":"西安市新城区回坊福升泡馍馆","licenseCode":"92610102MABRRAJE18","person":"李福升","phone":"13895345533","storefront":"","address":"陕西省西安市新城区含元路八府庄园8号楼一层东3号","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"JY26101020231551","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":6,"license":"西安曲江新区（大明宫）丰民凉皮店","licenseCode":"92610133MA6U88QR79","person":"李红峰","phone":"13572288050","storefront":"","address":"西安市新城区含元路158号保亿风景大院16号楼1单元10105室","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"JY26101020235257","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":7,"license":"西安市新城区小浩餐饮店(个体工商户)","licenseCode":"","person":"王龙","phone":"","storefront":"","address":"","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"","acceptStage":"","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":8,"license":"西安市新城区杨志伟手擀菠菜面馆","licenseCode":"","person":"","phone":"","storefront":"","address":"","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"","acceptStage":"","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":9,"license":"西安曲江新区尚百隆包子店","licenseCode":"92610133MA6TP76E2J","person":"谢乾","phone":"","storefront":"","address":"西安市新城区东元西路水泥制管厂家属院16号楼6单元1-1号门面","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"陕XC/20256101021140","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":10,"license":"西安市新城区马尔布都牛肉拉面店","licenseCode":"92610102MA7C3BKB4N","person":"马二卜都","phone":"","storefront":"","address":"陕西省西安市新城区东元西路甲字42号16号楼6012号商铺","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"陕XCY20266101020522","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":11,"license":"西安市新城区盛唐李记川香快餐店(个体工商户)","licenseCode":"92610102MAE5LXME6A","person":"李海成","phone":"","storefront":"","address":"陕西省西安市新城区八府庄北路水泥制管厂家属院门面房六号商铺","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"陕XCY20246101021715","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":12,"license":"西安市新城区张兴超手工鲜水饺店(个体工商户)","licenseCode":"92610133MA6UAY6P59","person":"张兴超","phone":"","storefront":"","address":"西安市新城区八府庄北路145号(水泥制管厂家属院门口)门面房","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":13,"license":"西安市新城区王家秦镇米皮小吃店","licenseCode":"92610102MAC8A61466","person":"王亚锋","phone":"","storefront":"","address":"陕西省西安市新城区太华路街道东元西路42号八府庄小区16幢8单元102室","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"陕XCY20266101020886","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":14,"license":"西安曲江新区程赛赛刀削面店","licenseCode":"92610133MAB0PUXW7F","person":"程海滨","phone":"","storefront":"","address":"陕西省西安市新城区含元路八府庄小区16一2单元104号","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"XCY61010220210056","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":15,"license":"西安市新城区小陈渭北时辰包子店","licenseCode":"92610102MAKJ74T717","person":"张艳妮","phone":"","storefront":"","address":"陕西省西安市新城区太华路街道丹凤门社区八府庄一坊 82 号颐和小区 17 号楼商铺一层 3 号","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":16,"license":"西安市新城区王老四秦镇米皮八府庄店","licenseCode":"","person":"王永科","phone":"","storefront":"","address":"","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"XCY61010220220205","acceptStage":"","onsite":"","pushed":"","pushUnit":"安康赢"}]};
 
 /* ===== 状态 ===== */
 var merchants = [];
@@ -470,11 +484,7 @@ function resetForm() {
   $("f-pushed").value = "";
   $("f-pushUnit").value = "安康赢";
   $("moreFields").open = false;
-  $("licenseFile").value = "";
-  $("foodLicenseFile").value = "";
-  $("voucherFile").value = "";
-  $("photoCameraFile").value = "";
-  $("photoAlbumFile").value = "";
+  ["licenseCameraFile", "licenseAlbumFile", "foodCameraFile", "foodAlbumFile", "voucherCameraFile", "voucherAlbumFile"].forEach(function (id) { $(id).value = ""; });
   selectedPhotoFile = null;
   $("photoName").textContent = "";
   $("ocrStatus").textContent = "";
@@ -493,15 +503,11 @@ $("cancelFormBtn").addEventListener("click", function () {
   $("saveStatus").textContent = "";
 });
 
-/* ===== 购买照片：拍照 / 相册 ===== */
+/* ===== 购买照片：由购买截图识别设置（拍照/相册） ===== */
 function setPhotoFile(file) {
   selectedPhotoFile = file || null;
   $("photoName").textContent = file ? ("已选照片：" + file.name) : "";
 }
-$("photoCameraBtn").addEventListener("click", function () { $("photoCameraFile").click(); });
-$("photoAlbumBtn").addEventListener("click", function () { $("photoAlbumFile").click(); });
-$("photoCameraFile").addEventListener("change", function () { setPhotoFile(this.files && this.files[0]); });
-$("photoAlbumFile").addEventListener("change", function () { setPhotoFile(this.files && this.files[0]); });
 
 /* ===== OCR 通用 ===== */
 function loadImageFile(file) {
@@ -601,9 +607,9 @@ function extractLicense(text, allowFallback) {
   }
   return f;
 }
-$("ocrBtn").addEventListener("click", function () { $("licenseFile").click(); });
-$("licenseFile").addEventListener("change", async function () {
-  var file = this.files && this.files[0];
+$("licenseCameraBtn").addEventListener("click", function () { $("licenseCameraFile").click(); });
+$("licenseAlbumBtn").addEventListener("click", function () { $("licenseAlbumFile").click(); });
+async function handleLicenseFile(file) {
   if (!file) return;
   var st = $("ocrStatus");
   st.textContent = "正在准备识别…";
@@ -632,7 +638,9 @@ $("licenseFile").addEventListener("change", async function () {
   } catch (e) {
     st.textContent = "识别失败，请换个角度重拍，或手动填写。";
   }
-});
+}
+$("licenseCameraFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; handleLicenseFile(f); });
+$("licenseAlbumFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; handleLicenseFile(f); });
 
 /* ===== 食品/小餐饮经营许可证识别 ===== */
 function extractFoodLicenseNo(text) {
@@ -644,9 +652,9 @@ function extractFoodLicenseNo(text) {
   }
   return "";
 }
-$("foodOcrBtn").addEventListener("click", function () { $("foodLicenseFile").click(); });
-$("foodLicenseFile").addEventListener("change", async function () {
-  var file = this.files && this.files[0];
+$("foodCameraBtn").addEventListener("click", function () { $("foodCameraFile").click(); });
+$("foodAlbumBtn").addEventListener("click", function () { $("foodAlbumFile").click(); });
+async function handleFoodFile(file) {
   if (!file) return;
   var st = $("foodOcrStatus");
   st.textContent = "正在准备识别…";
@@ -666,7 +674,9 @@ $("foodLicenseFile").addEventListener("change", async function () {
   } catch (e) {
     st.textContent = "识别失败，请换个角度重拍，或手动填写。";
   }
-});
+}
+$("foodCameraFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; handleFoodFile(f); });
+$("foodAlbumFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; handleFoodFile(f); });
 
 /* ===== 购买截图识别（商品/价格/订单号/下单时间/付款状态） ===== */
 function extractVoucher(rawText) {
@@ -708,9 +718,9 @@ function extractVoucher(rawText) {
   if (prod) f.product = prod.slice(0, 80);
   return f;
 }
-$("voucherOcrBtn").addEventListener("click", function () { $("voucherFile").click(); });
-$("voucherFile").addEventListener("change", async function () {
-  var file = this.files && this.files[0];
+$("voucherCameraBtn").addEventListener("click", function () { $("voucherCameraFile").click(); });
+$("voucherAlbumBtn").addEventListener("click", function () { $("voucherAlbumFile").click(); });
+async function handleVoucherFile(file) {
   if (!file) return;
   var st = $("voucherOcrStatus");
   st.textContent = "正在准备识别…";
@@ -730,12 +740,16 @@ $("voucherFile").addEventListener("change", async function () {
       setPhotoFile(file);
       st.textContent = "识别完成，商品、价格、订单号、下单时间已填好，请核对，认错了直接改。这张截图已作为购买照片。";
     } else {
-      st.textContent = "没有认出购买信息，请换个角度重拍，或手动填写。";
+      setPhotoFile(file);
+      st.textContent = "没有认出购买信息，已把这张图留作购买照片，请手动填写商品等信息。";
     }
   } catch (e) {
-    st.textContent = "识别失败，请换个角度重拍，或手动填写。";
+    setPhotoFile(file);
+    st.textContent = "识别失败，已把这张图留作购买照片，请手动填写商品等信息。";
   }
-});
+}
+$("voucherCameraFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; handleVoucherFile(f); });
+$("voucherAlbumFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; handleVoucherFile(f); });
 
 /* ===== 保存：查重 + 后台保存 ===== */
 function findDuplicate(m) {
