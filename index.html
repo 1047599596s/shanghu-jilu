@@ -142,7 +142,7 @@
     <input id="f-person" type="text" placeholder="例如：李素科">
     <label>电话 *</label>
     <input id="f-phone" type="tel" inputmode="tel" placeholder="例如：13991952804">
-    <label>门头 *</label>
+    <label>门头（选填）</label>
     <input id="f-storefront" type="text" placeholder="例如：老李家肉丁胡辣汤">
     <label>类别</label>
     <select id="f-category">
@@ -222,7 +222,7 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v2.4"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v2.5"; /* 页面版本：部署后用它核对线上是不是最新版 */
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
@@ -1170,8 +1170,8 @@ $("saveBtn").addEventListener("click", function () {
     pushed: $("f-pushed").value,
     pushUnit: $("f-pushUnit").value.trim()
   };
-  if (!m.license || !m.person || !m.phone || !m.storefront) {
-    $("saveStatus").textContent = "请先填好营业执照、负责人、电话、门头。";
+  if (!m.license || !m.person || !m.phone) {
+    $("saveStatus").textContent = "请先填好营业执照、负责人、电话。";
     return;
   }
   var parts = [];
