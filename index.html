@@ -46,6 +46,8 @@
   .srow .sname { font-size: 22px; font-weight: bold; color: #222; line-height: 1.35; word-break: break-all; }
   .srow .stag { font-size: 16px; color: #5B3A22; background: #F1E4D2; border-radius: 20px; padding: 2px 12px; display: inline-block; margin-top: 6px; }
   .srow .schev { font-size: 26px; color: #AAA; flex: none; }
+  .srow .snum { flex: none; width: 28px; text-align: center; font-size: 20px; font-weight: bold; color: #5B3A22; }
+  .dcard .dnum { font-size: 18px; color: #888; margin-bottom: 4px; }
   .wrap { max-width: 980px; margin: 0 auto; }
   .card { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 2px 12px rgba(0,0,0,.12); margin: 12px 0; }
   .matchcard { background: #fff; border: 2px solid #2E7D32; border-radius: 12px; padding: 14px 16px; margin: 10px 0; cursor: pointer; font-size: 20px; }
@@ -243,7 +245,7 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v2.9"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v2.9.1"; /* 页面版本：部署后用它核对线上是不是最新版 */
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
@@ -499,6 +501,7 @@ function renderList() {
       card = document.createElement("div");
       card.className = "srow";
       card.innerHTML =
+        "<span class='snum'>" + m.id + "</span>" +
         (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' class='storefront-thumb' alt='门头照片'>" : "<span class='storefront-none'>无照片</span>") +
         "<div class='smain'><div class='sname'>" + esc(m.license || "—") + "</div>" +
         "<span class='stag'>" + esc(m.stage || "—") + "</span></div>" +
@@ -509,6 +512,7 @@ function renderList() {
       card.innerHTML =
         (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' class='banner' alt='门头照片'>" : "") +
         "<div class='dbody'>" +
+        "<div class='dnum'>序号：" + m.id + "</div>" +
         "<div class='dname'>" + esc(m.license || "—") + "</div>" +
         (m.storefront ? "<div class='dsub'>门头：" + esc(m.storefront) + "</div>" : "") +
         "<div class='dmeta'>负责人：" + esc(m.person || "—") + "</div>" +
