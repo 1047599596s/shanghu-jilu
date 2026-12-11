@@ -29,12 +29,23 @@
   #notFound { display: none; color: #D32F2F; font-weight: bold; font-size: 22px; text-align: center; padding: 26px 10px; background: #FDECEA; border-radius: 12px; margin: 12px 0; }
   #status, #listStatus { font-size: 18px; color: #666; min-height: 26px; margin: 6px 0; }
   #listCount { font-size: 20px; color: #5B3A22; font-weight: bold; text-align: center; margin: 12px 0; }
-  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
-  th { background: #F1E4D2; color: #5B3A22; font-size: 19px; padding: 13px 8px; text-align: left; border-bottom: 2px solid #D8C3A5; }
-  td { font-size: 18px; padding: 13px 8px; border-bottom: 1px solid #EEE; vertical-align: top; word-break: break-all; }
-  tr { cursor: pointer; }
-  tr:hover { background: #FFF3E0; }
-  td a { color: #1565C0; font-weight: bold; text-decoration: none; }
+  .viewtoggle { display: flex; margin: 12px 0; border: 2px solid #5B3A22; border-radius: 12px; overflow: hidden; }
+  .viewtoggle button { flex: 1; margin: 0; border-radius: 0; background: #fff; color: #5B3A22; min-height: 52px; }
+  .viewtoggle button.active { background: #5B3A22; color: #fff; }
+  .dcard { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.12); margin: 14px 0; cursor: pointer; }
+  .dcard img.banner { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+  .dcard .dbody { padding: 16px 18px 18px; }
+  .dcard .dname { font-size: 24px; font-weight: bold; color: #5B3A22; line-height: 1.4; word-break: break-all; }
+  .dcard .dsub { font-size: 18px; color: #888; margin-top: 2px; }
+  .dcard .dmeta { font-size: 20px; margin-top: 8px; }
+  .dcard .dmeta a { color: #1565C0; font-weight: bold; text-decoration: none; }
+  .dcard .dtag { font-size: 17px; color: #5B3A22; background: #F1E4D2; border-radius: 20px; padding: 2px 12px; display: inline-block; margin-top: 10px; }
+  .srow { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.10); padding: 12px 14px; margin: 10px 0; cursor: pointer; }
+  .srow .storefront-thumb, .srow .storefront-none { flex: none; }
+  .srow .smain { flex: 1; min-width: 0; }
+  .srow .sname { font-size: 22px; font-weight: bold; color: #222; line-height: 1.35; word-break: break-all; }
+  .srow .stag { font-size: 16px; color: #5B3A22; background: #F1E4D2; border-radius: 20px; padding: 2px 12px; display: inline-block; margin-top: 6px; }
+  .srow .schev { font-size: 26px; color: #AAA; flex: none; }
   .wrap { max-width: 980px; margin: 0 auto; }
   .card { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 2px 12px rgba(0,0,0,.12); margin: 12px 0; }
   .matchcard { background: #fff; border: 2px solid #2E7D32; border-radius: 12px; padding: 14px 16px; margin: 10px 0; cursor: pointer; font-size: 20px; }
@@ -56,13 +67,9 @@
   details summary { font-size: 20px; font-weight: bold; color: #5B3A22; cursor: pointer; padding: 8px 0; }
   @media (max-width: 760px) {
     body { font-size: 20px; padding: 12px; }
-    table, thead, tbody, th, td, tr { display: block; }
-    thead { display: none; }
-    table { background: transparent; }
-    tr { background: #fff; border: 2px solid #E0D3BF; border-radius: 12px; margin-bottom: 14px; padding: 6px 0; }
-    td { border: none; padding: 8px 14px; }
-    td::before { content: attr(data-label) "："; font-weight: bold; color: #5B3A22; }
     .btnrow { flex-direction: column; }
+    .dcard .dname { font-size: 23px; }
+    .srow .sname { font-size: 21px; }
   }
 </style>
 </head>
@@ -94,18 +101,29 @@
     <button id="backHomeBtn" class="fullbtn grey">← 返回首页</button>
     <h1>已添加商家</h1>
     <div id="listCount"></div>
+    <div class="viewtoggle" id="viewToggle">
+      <button id="viewDetailBtn" type="button" class="active">📇 详细</button>
+      <button id="viewSimpleBtn" type="button">📋 简洁</button>
+    </div>
     <input id="listSearch" type="search" placeholder="🔍 在已添加的商家里筛选">
     <button id="exportBtn" class="fullbtn blue">导出 Excel（带照片）</button>
     <div id="listStatus"></div>
-    <table id="tbl">
-      <thead><tr><th>序号</th><th>门头照片</th><th>营业执照</th><th>负责人</th><th>电话</th><th>门头</th><th>类别</th><th>阶段</th><th>时间</th><th>购买记录</th></tr></thead>
-      <tbody id="tbody"></tbody>
-    </table>
+    <div id="listCards"></div>
   </div>
 
   <!-- 添加商户表单 -->
   <div id="formWrap" class="card" hidden>
     <h2 id="formTitle">添加商户</h2>
+    <label>门头照片（选填）</label>
+    <p class="hint">到店第一时间先拍门头照片。</p>
+    <div class="btnrow">
+      <button id="storefrontCameraBtn" class="orange" type="button">📷 拍照</button>
+      <button id="storefrontAlbumBtn" class="blue" type="button">🖼️ 相册选</button>
+    </div>
+    <input id="storefrontCameraFile" type="file" accept="image/*" capture="environment" hidden>
+    <input id="storefrontAlbumFile" type="file" accept="image/*" hidden>
+    <div id="storefrontPhotoPreview"></div>
+    <div id="storefrontPhotoName" class="hint"></div>
     <div class="ocrsec">
       <h3>先拍照识别，自动填好再核对</h3>
       <label>营业执照识别</label>
@@ -147,15 +165,6 @@
     <input id="f-phone" type="tel" inputmode="tel" placeholder="例如：13991952804">
     <label>门头（选填）</label>
     <input id="f-storefront" type="text" placeholder="例如：老李家肉丁胡辣汤">
-    <label>门头照片（选填）</label>
-    <div class="btnrow">
-      <button id="storefrontCameraBtn" class="orange" type="button">📷 拍照</button>
-      <button id="storefrontAlbumBtn" class="blue" type="button">🖼️ 相册选</button>
-    </div>
-    <input id="storefrontCameraFile" type="file" accept="image/*" capture="environment" hidden>
-    <input id="storefrontAlbumFile" type="file" accept="image/*" hidden>
-    <div id="storefrontPhotoPreview"></div>
-    <div id="storefrontPhotoName" class="hint"></div>
     <label>类别</label>
     <select id="f-category">
       <option>社会餐饮</option>
@@ -234,7 +243,7 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v2.8"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v2.9"; /* 页面版本：部署后用它核对线上是不是最新版 */
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
@@ -249,6 +258,16 @@ var existingPhotoUrl = ""; /* 编辑时该商户已有的照片 URL；没换新�
 var selectedStorefrontPhotoFile = null; /* 新选的门头照片文件；没选为 null */
 var existingStorefrontPhotoUrl = "";   /* 编辑时该商户已有的门头照片 URL；没换新照片就留着 */
 var dupMerchant = null;    /* 查重命中的已存在商户（供“查看这家”打开详情） */
+var viewMode = "detail";  /* 列表显示方式：detail 详细 / simple 简洁；记在本地，下次打开还用它 */
+try { var _vm = localStorage.getItem("shanghu-view-mode"); if (_vm === "detail" || _vm === "simple") viewMode = _vm; } catch (e) {}
+function setViewMode(mode) {
+  if (mode !== "detail" && mode !== "simple") return;
+  viewMode = mode;
+  try { localStorage.setItem("shanghu-view-mode", mode); } catch (e) {}
+  $("viewDetailBtn").classList.toggle("active", mode === "detail");
+  $("viewSimpleBtn").classList.toggle("active", mode === "simple");
+  renderList();
+}
 
 /* ===== 工具 ===== */
 function $(id) { return document.getElementById(id); }
@@ -400,7 +419,7 @@ function showHome() {
 function showList() {
   $("home").hidden = true;
   $("listView").hidden = false;
-  renderTable();
+  renderList();
 }
 $("gotoListBtn").addEventListener("click", showList);
 $("backHomeBtn").addEventListener("click", function () { showHome(); window.scrollTo(0, 0); });
@@ -426,7 +445,7 @@ async function loadData(quiet) {
     }
   }
   renderHome();
-  renderTable();
+  renderList();
 }
 
 /* ===== 后台写接口（Apps Script，不用粘贴钥匙） ===== */
@@ -468,31 +487,47 @@ function renderHome() {
 }
 $("search").addEventListener("input", renderHome);
 
-/* ===== 列表页表格 ===== */
-function renderTable() {
+/* ===== 列表页：详细 / 简洁两种看法（主标题永远是营业执照名字） ===== */
+function renderList() {
   var q = $("listSearch").value;
   var list = q ? searchMatches(q) : merchants;
-  var tb = $("tbody");
-  tb.innerHTML = "";
+  var box = $("listCards");
+  box.innerHTML = "";
   list.forEach(function (m, i) {
-    var tr = document.createElement("tr");
-    tr.innerHTML =
-      "<td data-label='序号'>" + (i + 1) + "</td>" +
-      "<td data-label='门头照片'>" + (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' class='storefront-thumb' alt='门头照片'>" : "<span class='storefront-none'>无照片</span>") + "</td>" +
-      "<td data-label='营业执照'>" + esc(m.license) + "</td>" +
-      "<td data-label='负责人'>" + esc(m.person) + "</td>" +
-      "<td data-label='电话'>" + (m.phone ? "<a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a>" : "—") + "</td>" +
-      "<td data-label='门头'>" + esc(m.storefront || "—") + "</td>" +
-      "<td data-label='类别'>" + esc(m.category || "—") + "</td>" +
-      "<td data-label='阶段'>" + esc(m.stage || "—") + "</td>" +
-      "<td data-label='时间'>" + esc(m.date) + "</td>" +
-      "<td data-label='购买记录'>" + esc(purchaseShort(m)) + "</td>";
-    tr.addEventListener("click", function () { showDetail(m); });
-    tb.appendChild(tr);
+    var card;
+    if (viewMode === "simple") {
+      card = document.createElement("div");
+      card.className = "srow";
+      card.innerHTML =
+        (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' class='storefront-thumb' alt='门头照片'>" : "<span class='storefront-none'>无照片</span>") +
+        "<div class='smain'><div class='sname'>" + esc(m.license || "—") + "</div>" +
+        "<span class='stag'>" + esc(m.stage || "—") + "</span></div>" +
+        "<span class='schev'>›</span>";
+    } else {
+      card = document.createElement("div");
+      card.className = "dcard";
+      card.innerHTML =
+        (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' class='banner' alt='门头照片'>" : "") +
+        "<div class='dbody'>" +
+        "<div class='dname'>" + esc(m.license || "—") + "</div>" +
+        (m.storefront ? "<div class='dsub'>门头：" + esc(m.storefront) + "</div>" : "") +
+        "<div class='dmeta'>负责人：" + esc(m.person || "—") + "</div>" +
+        "<div class='dmeta'>电话：" + (m.phone ? "<a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a>" : "—") + "</div>" +
+        ((m.category || m.stage) ? "<span class='dtag'>" + esc([m.category, m.stage].filter(Boolean).join(" · ")) + "</span>" : "") +
+        "</div>";
+    }
+    card.addEventListener("click", function () { showDetail(m); });
+    var tel = card.querySelector("a[href^='tel:']");
+    if (tel) tel.addEventListener("click", function (e) { e.stopPropagation(); });
+    box.appendChild(card);
   });
-  $("listCount").textContent = q ? ("找到 " + list.length + " 家") : ("共 " + merchants.length + " 家商户（点一行查看照片和订单）");
+  $("listCount").textContent = q ? ("找到 " + list.length + " 家") : ("共 " + merchants.length + " 家商户（点开查看照片和订单）");
 }
-$("listSearch").addEventListener("input", renderTable);
+$("listSearch").addEventListener("input", renderList);
+$("viewDetailBtn").addEventListener("click", function () { setViewMode("detail"); });
+$("viewSimpleBtn").addEventListener("click", function () { setViewMode("simple"); });
+$("viewDetailBtn").classList.toggle("active", viewMode === "detail");
+$("viewSimpleBtn").classList.toggle("active", viewMode === "simple");
 
 /* ===== 详情（含删除） ===== */
 function fieldRow(label, v) { return v ? "<p><b>" + label + "：</b>" + esc(v) + "</p>" : ""; }
@@ -544,7 +579,7 @@ async function doDelete(id) {
     merchants = merchants.filter(function (x) { return x.id !== id; });
     $("detailModal").style.display = "none";
     renderHome();
-    renderTable();
+    renderList();
     $("status").textContent = "已删除。";
     setTimeout(function () { loadData(true); }, 5000);
   } catch (e) {
@@ -1260,7 +1295,7 @@ async function doSave(m) {
     window.scrollTo(0, 0);
     $("status").textContent = "已保存。";
     renderHome();
-    renderTable();
+    renderList();
     setTimeout(function () { loadData(true); }, 5000);
   } catch (e) {
     $("saveStatus").textContent = "保存失败：" + (e && e.message ? e.message : "网络异常") + "，请检查网络后重试。";
