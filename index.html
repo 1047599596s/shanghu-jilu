@@ -102,7 +102,7 @@
 
   <!-- 添加商户表单 -->
   <div id="formWrap" class="card" hidden>
-    <h2>添加商户</h2>
+    <h2 id="formTitle">添加商户</h2>
     <div class="ocrsec">
       <h3>先拍照识别，自动填好再核对</h3>
       <label>营业执照识别</label>
@@ -201,6 +201,7 @@
       <p>还要继续加吗？</p>
       <div class="btnrow">
         <button id="dupYes" class="orange">还是要加</button>
+        <button id="dupView" class="blue">👀 查看这家</button>
         <button id="dupNo" class="grey">取 消</button>
       </div>
     </div>
@@ -219,8 +220,9 @@ var OWNER = "1047599596s";
 var REPO = "shanghu-jilu";
 var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
-var API_URL = "https://script.google.com/macros/s/AKfycby0n1pGhYiV9NbAgZDbuWVPstQ3AYrmt48JInQAptascnNMCYrc0OMNWHbEuOI-66ZJsA/exec";
+var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
+var APP_VERSION = "v2.4"; /* 页面版本：部署后用它核对线上是不是最新版 */
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
@@ -230,6 +232,9 @@ var SEED = {"merchants":[{"id":1,"license":"西安曲江新区（大明宫）李
 var merchants = [];
 var pendingMerchant = null;
 var selectedPhotoFile = null;
+var editingId = null;      /* 正在编辑的商户 id；新增时为 null */
+var existingPhotoUrl = ""; /* 编辑时该商户已有的照片 URL；没换新照片就留着 */
+var dupMerchant = null;    /* 查重命中的已存在商户（供“查看这家”打开详情） */
 
 /* ===== 工具 ===== */
 function $(id) { return document.getElementById(id); }
@@ -242,6 +247,67 @@ function dateISOtoCN(v) {
   var p = String(v).split("-");
   if (p.length !== 3) return v;
   return parseInt(p[0], 10) + "年" + parseInt(p[1], 10) + "月" + parseInt(p[2], 10) + "日";
+}
+function dateCNtoISO(v) {
+  var m = String(v || "").match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+  if (!m) return "";
+  return m[1] + "-" + String(m[2]).padStart(2, "0") + "-" + String(m[3]).padStart(2, "0");
+}
+/* 把保存时拼好的购买记录拆回 商品/价格/付款状态（编辑时回填用） */
+function parsePurchase(p) {
+  var out = { product: "", price: "", paystatus: "" };
+  var s = String(p || "");
+  if (!s) return out;
+  if (/已付款/.test(s)) out.paystatus = "已付款";
+  else if (/待付款|未支付/.test(s)) out.paystatus = "待付款（未支付）";
+  var pm = s.match(/¥\s*([\d,]+\.?\d*)\s*×/);
+  if (pm) out.price = pm[1].replace(/,/g, "");
+  var head = s.split("¥")[0].trim();
+  if (head) out.product = head;
+  return out;
+}
+/* ===== 编辑商户：把同一张表单用已有数据填满，保存时按 id 覆盖 ===== */
+function openEdit(m) {
+  resetForm();
+  editingId = m.id;
+  existingPhotoUrl = m.photo || "";
+  $("formTitle").textContent = "编辑商户";
+  $("f-license").value = m.license || "";
+  $("f-licenseCode").value = m.licenseCode || "";
+  $("f-person").value = m.person || "";
+  $("f-phone").value = m.phone || "";
+  $("f-storefront").value = m.storefront || "";
+  $("f-address").value = m.address || "";
+  $("f-category").value = m.category || "社会餐饮";
+  var stdStages = ["已购买未安装", "已安装未推流", "已签约未安装"];
+  if (stdStages.indexOf(m.stage) >= 0) {
+    $("f-stage").value = m.stage;
+    $("f-stageOther").hidden = true;
+  } else if (m.stage) {
+    $("f-stage").value = "其他";
+    $("f-stageOther").hidden = false;
+    $("f-stageOther").value = m.stage;
+  } else {
+    $("f-stage").value = "已购买未安装";
+    $("f-stageOther").hidden = true;
+  }
+  $("f-foodLicenseNo").value = m.foodLicenseNo || "";
+  $("f-date").value = dateCNtoISO(m.date) || todayISO();
+  var pp = parsePurchase(m.purchase);
+  $("f-product").value = pp.product;
+  $("f-price").value = pp.price;
+  $("f-paystatus").value = pp.paystatus || "待付款（未支付）";
+  $("f-orderNo").value = m.orderNo || "";
+  $("f-orderTime").value = m.orderTime || "";
+  $("f-acceptStage").value = m.acceptStage || "是";
+  $("f-onsite").value = m.onsite || "";
+  $("f-pushed").value = m.pushed || "";
+  $("f-pushUnit").value = m.pushUnit || "安康赢";
+  if (m.photo) $("photoName").textContent = "已有照片（不换就留着，上面识别可替换）：" + m.photo.split("/").pop();
+  $("detailModal").style.display = "none";
+  updateFoodLabel();
+  $("formWrap").hidden = false;
+  $("formWrap").scrollIntoView({ behavior: "smooth" });
 }
 function displayName(m) { return m.storefront || m.license || ""; }
 function normalizeMerchant(m) {
@@ -430,6 +496,7 @@ function showDetail(m) {
     fieldRow("推送单位", m.pushUnit) +
     (m.photo ? "<p><b>购买凭证照片：</b></p><img src='" + esc(m.photo) + "' alt='购买凭证'>" : "<p class='hint'>没有购买凭证照片</p>") +
     "<div id='deleteStatus' style='color:#C62828;font-size:18px;min-height:26px'></div>" +
+    "<button id='editBtn' class='fullbtn blue'>✏️ 编辑这家商户</button>" +
     "<button id='deleteBtn' class='fullbtn red'>删除这家商户</button>" +
     "<button class='fullbtn grey' onclick=\"document.getElementById('detailModal').style.display='none'\">关 闭</button>";
   $("detailBox").innerHTML = h;
@@ -443,6 +510,7 @@ function showDetail(m) {
     }
     doDelete(m.id);
   });
+  $("editBtn").addEventListener("click", function () { openEdit(m); });
 }
 $("detailModal").addEventListener("click", function (e) { if (e.target === this) this.style.display = "none"; });
 
@@ -473,6 +541,10 @@ $("f-stage").addEventListener("change", function () {
   $("f-stageOther").hidden = ($("f-stage").value !== "其他");
 });
 function resetForm() {
+  editingId = null;
+  existingPhotoUrl = "";
+  dupMerchant = null;
+  $("formTitle").textContent = "添加商户";
   ["f-license", "f-licenseCode", "f-person", "f-phone", "f-storefront", "f-address", "f-foodLicenseNo", "f-product", "f-price", "f-orderNo", "f-orderTime", "f-stageOther", "f-pushUnit"].forEach(function (id) { $(id).value = ""; });
   $("f-category").value = "社会餐饮";
   $("f-stage").value = "已购买未安装";
@@ -501,6 +573,8 @@ $("addBtn").addEventListener("click", function () {
 $("cancelFormBtn").addEventListener("click", function () {
   $("formWrap").hidden = true;
   $("saveStatus").textContent = "";
+  editingId = null;
+  existingPhotoUrl = "";
 });
 
 /* ===== 购买照片：由购买截图识别设置（拍照/相册） ===== */
@@ -535,7 +609,41 @@ function rotatedDataUrl(img, angle) {
   ctx.drawImage(img, -w / 2, -h / 2);
   return c.toDataURL("image/jpeg", 0.85);
 }
-async function ocrTexts(file, statusEl) {
+/* 图像增强：灰度 + 对比度 + 适度放大。实测硬二值化会丢日期和字，这里不用。
+   只在原图认不出时作为第二遍兜底，不会拖慢正常识别。 */
+function preprocessedDataUrl(img, angle) {
+  var rad = angle * Math.PI / 180;
+  var w = img.naturalWidth, h = img.naturalHeight;
+  var cw = (angle === 0) ? w : h, ch = (angle === 0) ? h : w;
+  var c = document.createElement("canvas");
+  c.width = cw; c.height = ch;
+  var ctx = c.getContext("2d");
+  ctx.translate(cw / 2, ch / 2);
+  ctx.rotate(rad);
+  ctx.drawImage(img, -w / 2, -h / 2);
+  try {
+    var data = ctx.getImageData(0, 0, cw, ch);
+    var px = data.data;
+    for (var i = 0; i < px.length; i += 4) {
+      var g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+      var v = (g - 128) * 1.6 + 128;
+      if (v < 0) v = 0;
+      if (v > 255) v = 255;
+      px[i] = px[i + 1] = px[i + 2] = v;
+    }
+    ctx.putImageData(data, 0, 0);
+  } catch (e) { /* 取不到像素就直接用原图 */ }
+  var scale = Math.min(1.5, 2600 / Math.max(cw, ch));
+  if (scale > 1.01) {
+    var c2 = document.createElement("canvas");
+    c2.width = Math.round(cw * scale);
+    c2.height = Math.round(ch * scale);
+    c2.getContext("2d").drawImage(c, 0, 0, c2.width, c2.height);
+    return c2.toDataURL("image/jpeg", 0.85);
+  }
+  return c.toDataURL("image/jpeg", 0.85);
+}
+async function ocrTexts(file, statusEl, preprocess) {
   if (typeof Tesseract === "undefined") {
     statusEl.textContent = "正在加载识别组件（需要联网）…";
     await loadScript(TESS_CDN);
@@ -545,7 +653,7 @@ async function ocrTexts(file, statusEl) {
   var angles = [0, 90, -90];
   for (var k = 0; k < angles.length; k++) {
     statusEl.textContent = "正在识别…（方向 " + angles[k] + "°，第 " + (k + 1) + "/3 次）";
-    var url = rotatedDataUrl(img, angles[k]);
+    var url = preprocess ? preprocessedDataUrl(img, angles[k]) : rotatedDataUrl(img, angles[k]);
     var res = await Tesseract.recognize(url, "chi_sim");
     texts.push((res && res.data && res.data.text) || "");
   }
@@ -609,13 +717,88 @@ function extractLicense(text, allowFallback) {
 }
 $("licenseCameraBtn").addEventListener("click", function () { $("licenseCameraFile").click(); });
 $("licenseAlbumBtn").addEventListener("click", function () { $("licenseAlbumFile").click(); });
+/* ===== 百度营业执照识别（云端，失败回落本地 Tesseract） ===== */
+/* 把照片缩到长边 ≤2000 再转 base64：百度要求图片 <4MB，手机原图常超限 */
+async function downscaleBase64(file) {
+  var img = await loadImageFile(file);
+  var w = img.naturalWidth, h = img.naturalHeight;
+  var scale = Math.min(1, 2000 / Math.max(w, h));
+  var c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * scale));
+  c.height = Math.max(1, Math.round(h * scale));
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return String(c.toDataURL("image/jpeg", 0.85)).split(",")[1] || "";
+}
+/* 调后端 baiduOcr：45 秒超时，任何失败都返回 null，让调用方回落本地识别 */
+async function baiduOcrLicense(b64) {
+  var ctl = new AbortController();
+  var timer = setTimeout(function () { ctl.abort(); }, 45000);
+  try {
+    var res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ password: APP_PASSWORD, action: "baiduOcr", imageBase64: b64 }), signal: ctl.signal });
+    if (!res.ok) return null;
+    var j = await res.json();
+    if (!j || !j.ok || !j.fields || !j.fields.license) return null;
+    return j.fields;
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+/* 调后端 baiduGeneralOcr：先高精度后标准版，45 秒超时，任何失败都返回 null，让调用方回落本地识别 */
+async function baiduGeneralOcr(b64) {
+  var ctl = new AbortController();
+  var timer = setTimeout(function () { ctl.abort(); }, 45000);
+  try {
+    var res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ password: APP_PASSWORD, action: "baiduGeneralOcr", imageBase64: b64 }), signal: ctl.signal });
+    if (!res.ok) return null;
+    var j = await res.json();
+    if (!j || !j.ok || !j.text) return null;
+    return j.text;
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+/* 百度返回的执照信息填进表单。注意：表单里的“时间”是购买时间（默认今天），
+   执照上的成立日期是注册日期，两回事，所以不写进 f-date。 */
+function fillBaiduFields(f) {
+  if (f.license) $("f-license").value = f.license;
+  if (f.person) $("f-person").value = f.person;
+  if (f.address) $("f-address").value = f.address;
+  if (f.licenseCode) $("f-licenseCode").value = f.licenseCode;
+}
 async function handleLicenseFile(file) {
   if (!file) return;
   var st = $("ocrStatus");
   st.textContent = "正在准备识别…";
+  /* 1) 先试百度云端识别（每月 1000 次免费，生僻字比本地准） */
+  try {
+    var b64 = await downscaleBase64(file);
+    var bd = await baiduOcrLicense(b64);
+    if (bd) {
+      fillBaiduFields(bd);
+      var bdMsg = "百度识别完成，请核对上面几项，认错了直接改。";
+      var bdEx = correctFromExisting({ license: bd.license, licenseCode: bd.licenseCode });
+      if (bdEx) {
+        if (bdEx.license) $("f-license").value = bdEx.license;
+        if (bdEx.person) $("f-person").value = bdEx.person;
+        if (bdEx.address) $("f-address").value = bdEx.address;
+        if (bdEx.licenseCode) $("f-licenseCode").value = bdEx.licenseCode;
+        bdMsg = "识别到已有的商户：" + displayName(bdEx) + "（已按已有记录校正，请核对）。";
+      }
+      st.textContent = bdMsg;
+      return;
+    }
+    st.textContent = "云端识别没返回结果，正在用本地识别再试…";
+  } catch (e) {
+    st.textContent = "云端识别失败，正在用本地识别再试…";
+  }
+  /* 2) 回落本地 Tesseract 识别（原有流程不变，离线也能用） */
   try {
     var texts = await ocrTexts(file, st);
-    var found = null, j;
+    var found = null, j, viaPre = false;
     for (j = 0; j < texts.length; j++) {
       var f1 = extractLicense(texts[j], false);
       if (f1.license) { found = f1; break; }
@@ -626,12 +809,29 @@ async function handleLicenseFile(file) {
         if (f2.license) { found = f2; break; }
       }
     }
+    if (!found) {
+      st.textContent = "原图没认出来，正在用图像增强再试一次…";
+      var texts2 = await ocrTexts(file, st, true);
+      for (j = 0; j < texts2.length; j++) {
+        var f3 = extractLicense(texts2[j], true);
+        if (f3.license) { found = f3; viaPre = true; break; }
+      }
+    }
     if (found) {
       if (found.license) $("f-license").value = found.license;
       if (found.person) $("f-person").value = found.person;
       if (found.address) $("f-address").value = found.address;
       if (found.licenseCode) $("f-licenseCode").value = found.licenseCode;
-      st.textContent = "识别完成，请核对上面几项，认错了直接改。";
+      var msg = "识别完成，请核对上面几项，认错了直接改。" + (viaPre ? "（本次用了图像增强）" : "");
+      var ex = correctFromExisting({ license: found.license, licenseCode: found.licenseCode });
+      if (ex) {
+        if (ex.license) $("f-license").value = ex.license;
+        if (ex.person) $("f-person").value = ex.person;
+        if (ex.address) $("f-address").value = ex.address;
+        if (ex.licenseCode) $("f-licenseCode").value = ex.licenseCode;
+        msg = "识别到已有的商户：" + displayName(ex) + "（已按已有记录校正，请核对）。";
+      }
+      st.textContent = msg;
     } else {
       st.textContent = "没有认出营业执照信息，请换个角度重拍，或手动填写。";
     }
@@ -654,10 +854,68 @@ function extractFoodLicenseNo(text) {
 }
 $("foodCameraBtn").addEventListener("click", function () { $("foodCameraFile").click(); });
 $("foodAlbumBtn").addEventListener("click", function () { $("foodAlbumFile").click(); });
+/* 从证件标题区分社会餐饮 / 小餐饮（只看标题，不看经营项目）：
+ * 含“小餐饮经营许可证”→小餐饮；含“食品经营许可证”（不含小餐饮）→社会餐饮；
+ * 标题认不出来返回 ""，类别保持用户原选不动。去空白是防 OCR 在字间插空格。 */
+function detectFoodCertCategory(text) {
+  var t = String(text || "").replace(/[\s\-—·]+/g, "");
+  if (t.indexOf("小餐饮经营许可证") !== -1) return "小餐饮";
+  if (t.indexOf("食品经营许可证") !== -1) return "社会餐饮";
+  return "";
+}
+/* 按证件标题定类别并刷新证号标签；返回定好的类别（没认出返回 ""） */
+function applyFoodCertCategory(text) {
+  var cat = detectFoodCertCategory(text);
+  if (cat) {
+    $("f-category").value = cat;
+    updateFoodLabel();
+  }
+  return cat;
+}
+/* 填许可证号的统一收口：先按证件标题定类别，再填号，再按号查已有商户。
+ * 类别以证件标题为准（不被已有记录的类别覆盖）；有冲突时在提示里说明。
+ * prefix 是提示开头，如“百度识别完成”/“识别完成”。 */
+function fillFoodLicenseNo(no, textForCat, prefix) {
+  var certCat = applyFoodCertCategory(textForCat);
+  $("f-foodLicenseNo").value = no;
+  var ex = correctFromExisting({ foodLicenseNo: no });
+  var catPart = certCat ? "：" + certCat : "";
+  if (ex) {
+    var note = "";
+    if (certCat && ex.category && ex.category !== certCat) note = "（证件显示为" + certCat + "，已按证件为准；记录里这家是" + ex.category + "）";
+    $("foodOcrStatus").textContent = prefix + catPart + "，许可证号已填好。该许可证号已在记录中：" + displayName(ex) + "，请核对。" + note;
+    if (!$("f-license").value) {
+      if (ex.license) $("f-license").value = ex.license;
+      if (ex.person) $("f-person").value = ex.person;
+      if (ex.licenseCode) $("f-licenseCode").value = ex.licenseCode;
+    }
+  } else {
+    $("foodOcrStatus").textContent = prefix + catPart + "，许可证号已填好，请核对，认错了直接改。";
+  }
+  return ex;
+}
 async function handleFoodFile(file) {
   if (!file) return;
   var st = $("foodOcrStatus");
   st.textContent = "正在准备识别…";
+  /* 1) 先试百度通用文字识别（云端，数字比本地准） */
+  try {
+    var fb64 = await downscaleBase64(file);
+    var ftext = await baiduGeneralOcr(fb64);
+    if (ftext) {
+      var fno = extractFoodLicenseNo(ftext);
+      if (fno) {
+        fillFoodLicenseNo(fno, ftext, "百度识别完成");
+        return;
+      }
+      st.textContent = "云端识别没认出许可证号，正在用本地识别再试…";
+    } else {
+      st.textContent = "云端识别没返回结果，正在用本地识别再试…";
+    }
+  } catch (e) {
+    st.textContent = "云端识别失败，正在用本地识别再试…";
+  }
+  /* 2) 回落本地 Tesseract 识别（原有流程不变，离线也能用） */
   try {
     var texts = await ocrTexts(file, st);
     var no = "";
@@ -665,9 +923,18 @@ async function handleFoodFile(file) {
       no = extractFoodLicenseNo(texts[j]);
       if (no) break;
     }
+    var allTexts = texts.slice();
+    if (!no) {
+      st.textContent = "原图没认出来，正在用图像增强再试一次…";
+      var texts2 = await ocrTexts(file, st, true);
+      allTexts = allTexts.concat(texts2);
+      for (var j = 0; j < texts2.length; j++) {
+        no = extractFoodLicenseNo(texts2[j]);
+        if (no) break;
+      }
+    }
     if (no) {
-      $("f-foodLicenseNo").value = no;
-      st.textContent = "识别完成，许可证号已填好，请核对，认错了直接改。";
+      fillFoodLicenseNo(no, allTexts.join("\n"), "识别完成");
     } else {
       st.textContent = "没有认出许可证号，请换个角度重拍，或手动填写。";
     }
@@ -724,6 +991,30 @@ async function handleVoucherFile(file) {
   if (!file) return;
   var st = $("voucherOcrStatus");
   st.textContent = "正在准备识别…";
+  /* 1) 先试百度通用文字识别（云端，订单号和价格比本地准） */
+  try {
+    var vb64 = await downscaleBase64(file);
+    var vtext = await baiduGeneralOcr(vb64);
+    if (vtext) {
+      var vv = extractVoucher(vtext);
+      if (vv.orderNo || vv.product) {
+        if (vv.product) $("f-product").value = vv.product;
+        if (vv.price) $("f-price").value = vv.price;
+        if (vv.orderNo) $("f-orderNo").value = vv.orderNo;
+        if (vv.orderTime) $("f-orderTime").value = vv.orderTime;
+        if (vv.paystatus) $("f-paystatus").value = vv.paystatus;
+        setPhotoFile(file);
+        st.textContent = "百度识别完成，商品、价格、订单号、下单时间已填好，请核对，认错了直接改。这张截图已作为购买照片。";
+        return;
+      }
+      st.textContent = "云端识别没认出购买信息，正在用本地识别再试…";
+    } else {
+      st.textContent = "云端识别没返回结果，正在用本地识别再试…";
+    }
+  } catch (e) {
+    st.textContent = "云端识别失败，正在用本地识别再试…";
+  }
+  /* 2) 回落本地 Tesseract 识别（原有流程不变，离线也能用） */
   try {
     var texts = await ocrTexts(file, st);
     var found = null;
@@ -752,21 +1043,114 @@ $("voucherCameraFile").addEventListener("change", function () { var f = this.fil
 $("voucherAlbumFile").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; handleVoucherFile(f); });
 
 /* ===== 保存：查重 + 后台保存 ===== */
-function findDuplicate(m) {
-  var keys = [normKey(m.license), normKey(m.person), normKey(m.phone), normKey(m.licenseCode), normKey(m.foodLicenseNo)];
-  return merchants.find(function (x) {
-    var xk = [normKey(x.license), normKey(x.person), normKey(x.phone), normKey(x.licenseCode), normKey(x.foodLicenseNo)];
-    for (var i = 0; i < keys.length; i++) {
-      if (keys[i] && xk[i] === keys[i]) return true;
+/* ===== 模糊匹配：OCR 常把个别字认错（如 昊→界），用已有记录校正 ===== */
+function coreLicenseName(s) {
+  var t = normKey(s || "");
+  t = t.replace(/（个体工商户）|\(个体工商户\)|个体工商户/g, "");
+  var prefs = ["西安市", "新城区", "曲江新区", "大明宫遗址区", "（大明宫）", "大明宫", "雁塔区", "碑林区", "莲湖区", "未央区", "灞桥区", "长安区", "临潼区", "阎良区", "高陵区", "鄠邑区", "蓝田县", "周至县", "西安"];
+  var changed = true;
+  while (changed) {
+    changed = false;
+    for (var i = 0; i < prefs.length; i++) {
+      if (t.indexOf(prefs[i]) === 0 && t.length > prefs[i].length) { t = t.slice(prefs[i].length); changed = true; }
     }
-    return false;
-  }) || null;
+  }
+  return t;
+}
+function levenshtein(a, b) {
+  var m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  var prev = [], cur = [], i, j;
+  for (j = 0; j <= n; j++) prev[j] = j;
+  for (i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    var tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[n];
+}
+function longestCommonSubstring(a, b) {
+  var best = 0;
+  for (var i = 0; i < a.length; i++) {
+    for (var j = 0; j < b.length; j++) {
+      var k = 0;
+      while (i + k < a.length && j + k < b.length && a[i + k] === b[j + k]) k++;
+      if (k > best) best = k;
+    }
+  }
+  return best;
+}
+/* 核心店名很接近才算同一家：错字数不超过较短核心长度的 1/4（至少 1 个），
+   且有 3 字以上连续相同片段；或连续相同片段占较短核心的 6 成以上。
+   太宽松会把“小浩餐饮店”和“界洁餐饮店”这种不同店误判成同一家。 */
+function fuzzyNameMatch(ocrName, existingName) {
+  var a = coreLicenseName(ocrName), b = coreLicenseName(existingName);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (a.length < 3 || b.length < 3) return false;
+  var minLen = Math.min(a.length, b.length);
+  var d = levenshtein(a, b);
+  var lcs = longestCommonSubstring(a, b);
+  var maxDist = Math.max(1, Math.floor(minLen * 0.25));
+  if (d <= maxDist && lcs >= 3) return true;
+  if (lcs >= 4 && lcs * 5 >= minLen * 3) return true;
+  return false;
+}
+/* 返回最接近的一家（编辑距离最小，相同片段最长），没有返回 null */
+function findFuzzyMerchant(ocrName, excludeId) {
+  var a = coreLicenseName(ocrName);
+  if (!a) return null;
+  var best = null, bestD = Infinity, bestLcs = -1;
+  for (var i = 0; i < merchants.length; i++) {
+    var x = merchants[i];
+    if (excludeId && x.id === excludeId) continue;
+    var b = coreLicenseName(x.license);
+    if (!b) continue;
+    if (a === b) return x;
+    if (!fuzzyNameMatch(ocrName, x.license)) continue;
+    var d = levenshtein(a, b);
+    var l = longestCommonSubstring(a, b);
+    if (d < bestD || (d === bestD && l > bestLcs)) { best = x; bestD = d; bestLcs = l; }
+  }
+  return best;
+}
+/* 按执照代码 / 许可证号精确命中，或按店名模糊命中，返回已有商户（没有返回 null） */
+function correctFromExisting(part) {
+  var i, c;
+  if (part.licenseCode) {
+    c = normKey(part.licenseCode);
+    if (c) for (i = 0; i < merchants.length; i++) if (normKey(merchants[i].licenseCode) && normKey(merchants[i].licenseCode) === c) return merchants[i];
+  }
+  if (part.foodLicenseNo) {
+    c = normKey(part.foodLicenseNo);
+    if (c) for (i = 0; i < merchants.length; i++) if (normKey(merchants[i].foodLicenseNo) && normKey(merchants[i].foodLicenseNo) === c) return merchants[i];
+  }
+  if (part.license) {
+    var x = findFuzzyMerchant(part.license);
+    if (x) return x;
+  }
+  return null;
+}
+function findDuplicate(m, excludeId) {
+  var keys = [normKey(m.license), normKey(m.person), normKey(m.phone), normKey(m.licenseCode), normKey(m.foodLicenseNo)];
+  for (var i = 0; i < merchants.length; i++) {
+    var x = merchants[i];
+    if (excludeId && x.id === excludeId) continue; /* 编辑时不把自己当重复 */
+    var xk = [normKey(x.license), normKey(x.person), normKey(x.phone), normKey(x.licenseCode), normKey(x.foodLicenseNo)];
+    for (var j = 0; j < keys.length; j++) {
+      if (keys[j] && xk[j] === keys[j]) return x;
+    }
+  }
+  return findFuzzyMerchant(m.license, excludeId); /* 店名很接近也算重复，取最接近的一家 */
 }
 $("saveBtn").addEventListener("click", function () {
   var stageVal = $("f-stage").value;
   if (stageVal === "其他") stageVal = $("f-stageOther").value.trim() || "其他";
   var m = {
-    id: 0,
+    id: editingId || 0,
     license: $("f-license").value.trim(),
     licenseCode: $("f-licenseCode").value.trim(),
     person: $("f-person").value.trim(),
@@ -779,7 +1163,7 @@ $("saveBtn").addEventListener("click", function () {
     purchase: "",
     orderNo: $("f-orderNo").value.trim(),
     orderTime: $("f-orderTime").value.trim(),
-    photo: "",
+    photo: existingPhotoUrl || "",
     foodLicenseNo: $("f-foodLicenseNo").value.trim(),
     acceptStage: $("f-acceptStage").value,
     onsite: $("f-onsite").value,
@@ -797,9 +1181,10 @@ $("saveBtn").addEventListener("click", function () {
   if (price) parts.push("¥" + price + "×1件");
   if (parts.length) parts.push($("f-paystatus").value);
   m.purchase = parts.join(" ");
-  var dup = findDuplicate(m);
+  var dup = findDuplicate(m, editingId);
   if (dup) {
     pendingMerchant = m;
+    dupMerchant = dup;
     $("dupInfo").textContent = "门头：" + displayName(dup) + "　负责人：" + dup.person + "　电话：" + (dup.phone || "无");
     $("dupModal").style.display = "block";
     return;
@@ -809,12 +1194,21 @@ $("saveBtn").addEventListener("click", function () {
 $("dupNo").addEventListener("click", function () {
   $("dupModal").style.display = "none";
   pendingMerchant = null;
+  dupMerchant = null;
 });
 $("dupYes").addEventListener("click", function () {
   $("dupModal").style.display = "none";
+  dupMerchant = null;
   if (pendingMerchant) { var m = pendingMerchant; pendingMerchant = null; doSave(m); }
 });
-$("dupModal").addEventListener("click", function (e) { if (e.target === this) { this.style.display = "none"; pendingMerchant = null; } });
+$("dupView").addEventListener("click", function () {
+  $("dupModal").style.display = "none";
+  var dm = dupMerchant;
+  pendingMerchant = null; /* 只看不存：这次添加作废 */
+  dupMerchant = null;
+  if (dm) showDetail(dm);
+});
+$("dupModal").addEventListener("click", function (e) { if (e.target === this) { this.style.display = "none"; pendingMerchant = null; dupMerchant = null; } });
 
 async function doSave(m) {
   var btn = $("saveBtn");
@@ -829,7 +1223,8 @@ async function doSave(m) {
     }
     $("saveStatus").textContent = "正在写入记录…";
     var r = await apiCall(body);
-    if (r.id) m.id = r.id;
+    if (r.id && !m.id) m.id = r.id; /* 编辑时已有 id，绝不能被覆盖 */
+    if (r.photoUrl) m.photo = r.photoUrl;
     var idx = -1;
     for (var i = 0; i < merchants.length; i++) if (merchants[i].id === m.id) { idx = i; break; }
     if (idx >= 0) merchants[idx] = m; else merchants.push(m);
