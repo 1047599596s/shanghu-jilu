@@ -334,14 +334,14 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v3.0.1"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v3.0.2"; /* 页面版本：部署后用它核对线上是不是最新版 */
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
 var SEED = {"merchants":[{"id":1,"license":"西安曲江新区（大明宫）李素科肉丁胡辣汤店","licenseCode":"","person":"李素科","phone":"13991952804","storefront":"老李家肉丁胡辣汤","address":"","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"安康赢互联网+AI监管（明厨亮灶）专用摄像头 WIFI套装版（主机+存储卡） ¥299×1件 待付款（未支付）","orderNo":"20261211112534005417","orderTime":"2026-12-11 11:25:34","photo":"","foodLicenseNo":"","acceptStage":"","onsite":"","pushed":"","pushUnit":""},{"id":2,"license":"西安市大明宫遗址区诚信成葫芦头泡馍馆","licenseCode":"92610133MA6UKCJC6Q","person":"张素娟","phone":"15349243441","storefront":"","address":"西安市大明宫遗址区八府庄北路2号","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"JY26101020077255","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":3,"license":"西安市新城区关中品聚福川菜湘菜馆","licenseCode":"92610102MADM1JMN63","person":"司军纳","phone":"18220337076","storefront":"","address":"陕西省西安市新城区八府庄北路双元巷水泥制管厂家属院2号楼1号商铺","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"陕XCY20246101021198","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":4,"license":"西安市新城区娇湘阁餐饮店（个体工商户）","licenseCode":"92610102MAKCU8Q64C","person":"王波","phone":"13299188446","storefront":"","address":"陕西省西安市新城区含元路八府庄园安置小区19号楼一层三、四号","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"JY26101021025616","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":5,"license":"西安市新城区回坊福升泡馍馆","licenseCode":"92610102MABRRAJE18","person":"李福升","phone":"13895345533","storefront":"","address":"陕西省西安市新城区含元路八府庄园8号楼一层东3号","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"JY26101020231551","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":6,"license":"西安曲江新区（大明宫）丰民凉皮店","licenseCode":"92610133MA6U88QR79","person":"李红峰","phone":"13572288050","storefront":"","address":"西安市新城区含元路158号保亿风景大院16号楼1单元10105室","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"JY26101020235257","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":7,"license":"西安市新城区小浩餐饮店(个体工商户)","licenseCode":"","person":"王龙","phone":"","storefront":"","address":"","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"","acceptStage":"","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":8,"license":"西安市新城区杨志伟手擀菠菜面馆","licenseCode":"","person":"","phone":"","storefront":"","address":"","category":"社会餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"","acceptStage":"","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":9,"license":"西安曲江新区尚百隆包子店","licenseCode":"92610133MA6TP76E2J","person":"谢乾","phone":"","storefront":"","address":"西安市新城区东元西路水泥制管厂家属院16号楼6单元1-1号门面","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"陕XC/20256101021140","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":10,"license":"西安市新城区马尔布都牛肉拉面店","licenseCode":"92610102MA7C3BKB4N","person":"马二卜都","phone":"","storefront":"","address":"陕西省西安市新城区东元西路甲字42号16号楼6012号商铺","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"陕XCY20266101020522","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":11,"license":"西安市新城区盛唐李记川香快餐店(个体工商户)","licenseCode":"92610102MAE5LXME6A","person":"李海成","phone":"","storefront":"","address":"陕西省西安市新城区八府庄北路水泥制管厂家属院门面房六号商铺","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"陕XCY20246101021715","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":12,"license":"西安市新城区张兴超手工鲜水饺店(个体工商户)","licenseCode":"92610133MA6UAY6P59","person":"张兴超","phone":"","storefront":"","address":"西安市新城区八府庄北路145号(水泥制管厂家属院门口)门面房","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":13,"license":"西安市新城区王家秦镇米皮小吃店","licenseCode":"92610102MAC8A61466","person":"王亚锋","phone":"","storefront":"","address":"陕西省西安市新城区太华路街道东元西路42号八府庄小区16幢8单元102室","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"陕XCY20266101020886","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":14,"license":"西安曲江新区程赛赛刀削面店","licenseCode":"92610133MAB0PUXW7F","person":"程海滨","phone":"","storefront":"","address":"陕西省西安市新城区含元路八府庄小区16一2单元104号","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"XCY61010220210056","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":15,"license":"西安市新城区小陈渭北时辰包子店","licenseCode":"92610102MAKJ74T717","person":"张艳妮","phone":"","storefront":"","address":"陕西省西安市新城区太华路街道丹凤门社区八府庄一坊 82 号颐和小区 17 号楼商铺一层 3 号","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"","acceptStage":"是","onsite":"","pushed":"","pushUnit":"安康赢"},{"id":16,"license":"西安市新城区王老四秦镇米皮八府庄店","licenseCode":"","person":"王永科","phone":"","storefront":"","address":"","category":"小餐饮","stage":"已购买未安装","date":"2026年12月11日","purchase":"","orderNo":"","orderTime":"","photo":"","foodLicenseNo":"XCY61010220220205","acceptStage":"","onsite":"","pushed":"","pushUnit":"安康赢"}]};
 
 /* ===== 状态 ===== */
-var merchants = [];
+var merchants = JSON.parse(JSON.stringify(SEED.merchants)).map(normalizeMerchant); /* 先显示已有商户，服务器数据后台同步，不等网络 */
 var deletedIds = {};   /* 本次打开期间刚删除的 id -> 删除时间；防服务器缓存旧数据把已删商户“复活” */
 var pendingSaved = {}; /* 本次打开期间刚保存的商户 id -> {m, t}；防服务器缓存旧数据把新保存的商户刷没 */
 var pendingMerchant = null;
@@ -518,15 +518,37 @@ $("gotoListBtn").addEventListener("click", showList);
 $("backHomeBtn").addEventListener("click", function () { showHome(); window.scrollTo(0, 0); });
 
 /* ===== 数据：公开读取，不用钥匙 ===== */
+async function fetchWithTimeout(url, ms) {
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : null;
+  try {
+    var res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+    if (timer) clearTimeout(timer);
+    return res;
+  } catch (e) {
+    if (timer) clearTimeout(timer);
+    throw e;
+  }
+}
 async function fetchMerchants() {
-  var res = await fetch(RAW_BASE + DATA_PATH + "?t=" + Date.now());
-  if (res.status === 404) return { merchants: JSON.parse(JSON.stringify(SEED.merchants)), missing: true };
-  if (!res.ok) throw new Error("读取失败（" + res.status + "）");
-  var data = await res.json();
-  return { merchants: data.merchants || [], missing: false };
+  var urls = [
+    "https://cdn.jsdelivr.net/gh/" + OWNER + "/" + REPO + "@main/" + DATA_PATH,
+    RAW_BASE + DATA_PATH + "?t=" + Date.now()
+  ];
+  var lastErr = null;
+  for (var i = 0; i < urls.length; i++) {
+    try {
+      var res = await fetchWithTimeout(urls[i], 8000);
+      if (res.status === 404) continue;
+      if (!res.ok) throw new Error("读取失败（" + res.status + "）");
+      var data = await res.json();
+      if (data && data.merchants) return { merchants: data.merchants, missing: false };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("读取失败");
 }
 async function loadData(quiet) {
-  if (!quiet) $("status").textContent = "正在加载…";
+  if (!quiet) $("status").textContent = "正在同步最新商户…";
   try {
     var r = await fetchMerchants();
     /* 服务器数据可能有几分钟缓存延迟：刚删除的别让它复活，刚保存的别让它消失（3 分钟内以本地为准） */
