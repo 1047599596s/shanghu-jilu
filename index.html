@@ -5,73 +5,128 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>互联网AI商户统计</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 19px; line-height: 1.6; color: #222; background: #FFF8EF; }
-  h1 { font-size: 26px; margin: 8px 0 16px; color: #5B3A22; text-align: center; }
-  h2 { font-size: 22px; color: #5B3A22; margin: 0 0 14px; }
-  input, select, textarea { font-size: 20px; padding: 14px; width: 100%; border: 2px solid #999; border-radius: 10px; background: #fff; margin: 6px 0 14px; }
-  label { font-weight: bold; font-size: 20px; color: #333; }
-  button { font-size: 21px; font-weight: bold; padding: 15px 22px; min-height: 58px; border: none; border-radius: 12px; cursor: pointer; color: #fff; background: #5B3A22; }
-  button:active { opacity: .75; }
-  button:disabled { opacity: .5; }
-  button.green { background: #2E7D32; }
-  button.blue { background: #1565C0; }
-  button.grey { background: #777; }
-  button.orange { background: #E65100; }
-  button.red { background: #C62828; }
-  .btnrow { display: flex; gap: 12px; margin: 14px 0; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; padding: 20px 16px 44px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 19px; line-height: 1.55; color: #1E2A32; background: #F6F8F7; }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 27px; font-weight: 700; margin: 12px 0 22px; color: #1E2A32; text-align: center; letter-spacing: .5px; }
+  h2 { font-size: 24px; font-weight: 700; color: #1E2A32; margin: 0 0 14px; }
+  button { font-family: inherit; font-size: 20px; font-weight: 700; padding: 14px 22px; min-height: 58px; border: 2px solid #0F766E; border-radius: 999px; cursor: pointer; color: #fff; background: #0F766E; touch-action: manipulation; transition: opacity .12s ease, transform .12s ease; }
+  button:active { opacity: .85; transform: scale(.99); }
+  button:disabled { opacity: .45; }
+  button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid rgba(15,118,110,.35); outline-offset: 2px; }
+  button.secondary { background: #fff; color: #1E2A32; border-color: #D5DEDB; }
+  button.outline-teal { background: #fff; color: #0F766E; border-color: #0F766E; }
+  button.danger { background: #fff; color: #C62828; border-color: #E5B4B0; }
+  #deleteBtn[data-armed="1"] { background: #C62828; border-color: #C62828; color: #fff; }
+  .btnrow { display: flex; gap: 12px; margin: 16px 0 6px; }
   .btnrow button { flex: 1; }
-  .fullbtn { width: 100%; margin: 10px 0; }
-  #gate { max-width: 520px; margin: 90px auto 0; text-align: center; background: #fff; border-radius: 16px; padding: 28px 22px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  .btnrow button.grow { flex: 1.35; }
+  .btnrow.stack { flex-direction: column; }
+  .fullbtn { width: 100%; margin: 10px 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .entrybtn { justify-content: flex-start; padding-left: 24px; padding-right: 20px; box-shadow: 0 3px 14px rgba(30,42,50,.06); }
+  .entrybtn::after { content: "›"; margin-left: auto; font-size: 30px; font-weight: 400; line-height: 1; color: #93A5AD; }
+  input, select, textarea { font-family: inherit; font-size: 20px; padding: 15px 18px; width: 100%; border: 1.5px solid #D5DEDB; border-radius: 14px; background: #fff; color: #1E2A32; margin: 6px 0 16px; outline: none; transition: border-color .12s ease, box-shadow .12s ease; }
+  input:focus, select:focus, textarea:focus { border-color: #0F766E; box-shadow: 0 0 0 4px rgba(15,118,110,.15); }
+  input::placeholder { color: #A7B8BE; }
+  label { display: block; font-weight: 600; font-size: 19px; color: #1E2A32; margin-top: 4px; }
+  .req { color: #C62828; }
+  .hint { font-size: 16.5px; color: #6B7A83; }
+  .searchbox { display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid #D5DEDB; border-radius: 16px; padding: 2px 18px; margin: 16px 0 6px; box-shadow: 0 3px 14px rgba(30,42,50,.05); transition: border-color .12s ease, box-shadow .12s ease; }
+  .searchbox:focus-within { border-color: #0F766E; box-shadow: 0 0 0 4px rgba(15,118,110,.15); }
+  .searchbox svg { flex: none; }
+  .searchbox input { border: none; margin: 0; padding: 15px 0; background: transparent; box-shadow: none; font-size: 20px; }
+  .searchbox input:focus { box-shadow: none; }
+  #gate { max-width: 520px; margin: 72px auto 0; text-align: center; background: #fff; border: 1px solid #EDF2F0; border-radius: 24px; padding: 36px 28px 28px; box-shadow: 0 6px 24px rgba(30,42,50,.08); }
   #gate h1 { margin-top: 0; }
-  #gateErr { color: #D32F2F; font-weight: bold; font-size: 20px; min-height: 28px; }
-  #search { font-size: 21px; }
-  #notFound { display: none; color: #D32F2F; font-weight: bold; font-size: 22px; text-align: center; padding: 26px 10px; background: #FDECEA; border-radius: 12px; margin: 12px 0; }
-  #status, #listStatus { font-size: 18px; color: #666; min-height: 26px; margin: 6px 0; }
-  #listCount { font-size: 20px; color: #5B3A22; font-weight: bold; text-align: center; margin: 12px 0; }
-  .viewtoggle { display: flex; margin: 12px 0; border: 2px solid #5B3A22; border-radius: 12px; overflow: hidden; }
-  .viewtoggle button { flex: 1; margin: 0; border-radius: 0; background: #fff; color: #5B3A22; min-height: 52px; }
-  .viewtoggle button.active { background: #5B3A22; color: #fff; }
-  .dcard { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.12); margin: 14px 0; cursor: pointer; }
+  #gate p { color: #6B7A83; font-size: 19px; margin: 0 0 14px; }
+  #pwdInput { text-align: center; font-size: 26px; letter-spacing: 8px; }
+  #gateErr { color: #C62828; font-weight: 700; font-size: 19px; min-height: 28px; margin-top: 8px; }
+  #notFound { display: none; color: #C62828; font-weight: 700; font-size: 20px; text-align: center; padding: 24px 12px; background: #FDECEA; border-radius: 16px; margin: 14px 0; }
+  #status, #listStatus { font-size: 17px; color: #6B7A83; min-height: 26px; margin: 8px 2px; }
+  #listCount { font-size: 18px; color: #6B7A83; text-align: center; margin: 2px 0 14px; }
+  .viewtoggle { display: flex; gap: 5px; margin: 12px 0; background: #E8EFED; border-radius: 999px; padding: 5px; }
+  .viewtoggle button { flex: 1; margin: 0; min-height: 52px; border: none; border-radius: 999px; background: transparent; color: #43565F; font-size: 20px; }
+  .viewtoggle button.active { background: #0F766E; color: #fff; box-shadow: 0 2px 8px rgba(15,118,110,.3); }
+  .dcard { background: #fff; border: 1px solid #EDF2F0; border-radius: 20px; overflow: hidden; box-shadow: 0 3px 16px rgba(30,42,50,.07); margin: 16px 0; cursor: pointer; }
   .dcard img.banner { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
-  .dcard .dbody { padding: 16px 18px 18px; }
-  .dcard .dname { font-size: 24px; font-weight: bold; color: #5B3A22; line-height: 1.4; word-break: break-all; }
-  .dcard .dsub { font-size: 18px; color: #888; margin-top: 2px; }
-  .dcard .dmeta { font-size: 20px; margin-top: 8px; }
-  .dcard .dmeta a { color: #1565C0; font-weight: bold; text-decoration: none; }
-  .dcard .dtag { font-size: 17px; color: #5B3A22; background: #F1E4D2; border-radius: 20px; padding: 2px 12px; display: inline-block; margin-top: 10px; }
-  .srow { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.10); padding: 12px 14px; margin: 10px 0; cursor: pointer; }
+  .dcard .dbody { padding: 18px 20px 20px; }
+  .dcard .dnum { font-size: 16px; color: #93A5AD; margin-bottom: 3px; }
+  .dcard .dname { font-size: 24px; font-weight: 700; color: #1E2A32; line-height: 1.4; word-break: break-all; }
+  .dcard .dsub { font-size: 18px; color: #6B7A83; margin-top: 4px; }
+  .dcard .dmeta { font-size: 19px; color: #1E2A32; margin-top: 8px; }
+  .dcard .dmeta a { color: #0F766E; font-weight: 700; font-size: 20px; text-decoration: none; }
+  .dtag { font-size: 17px; font-weight: 600; color: #0B5F58; background: #D9EDE9; border-radius: 999px; padding: 4px 14px; display: inline-block; margin-top: 12px; }
+  .srow { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #EDF2F0; border-radius: 18px; box-shadow: 0 3px 14px rgba(30,42,50,.06); padding: 14px 16px; margin: 12px 0; cursor: pointer; }
   .srow .storefront-thumb, .srow .storefront-none { flex: none; }
   .srow .smain { flex: 1; min-width: 0; }
-  .srow .sname { font-size: 22px; font-weight: bold; color: #222; line-height: 1.35; word-break: break-all; }
-  .srow .stag { font-size: 16px; color: #5B3A22; background: #F1E4D2; border-radius: 20px; padding: 2px 12px; display: inline-block; margin-top: 6px; }
-  .srow .schev { font-size: 26px; color: #AAA; flex: none; }
-  .srow .snum { flex: none; width: 28px; text-align: center; font-size: 20px; font-weight: bold; color: #5B3A22; }
-  .dcard .dnum { font-size: 18px; color: #888; margin-bottom: 4px; }
-  .wrap { max-width: 980px; margin: 0 auto; }
-  .card { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 2px 12px rgba(0,0,0,.12); margin: 12px 0; }
-  .matchcard { background: #fff; border: 2px solid #2E7D32; border-radius: 12px; padding: 14px 16px; margin: 10px 0; cursor: pointer; font-size: 20px; }
-  .matchcard a { color: #1565C0; font-weight: bold; text-decoration: none; }
-  .bought { color: #2E7D32; font-weight: bold; }
-  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; padding: 18px; overflow-y: auto; }
-  .modal .box { background: #fff; border-radius: 16px; padding: 22px; max-width: 560px; margin: 30px auto; font-size: 20px; }
-  .modal .box p { margin: 10px 0; }
-  .modal .box img { max-width: 100%; border-radius: 10px; margin-top: 10px; }
-  .storefront-thumb { width: 76px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid #DDD; }
-  .storefront-none { display: inline-block; width: 76px; height: 56px; line-height: 56px; text-align: center; border-radius: 8px; border: 1px dashed #CCC; color: #AAA; font-size: 15px; background: #FAFAFA; }
-  #storefrontPhotoPreview img { max-width: 100%; border-radius: 10px; margin-top: 10px; }
-  .warn { color: #D32F2F; font-weight: bold; font-size: 22px; }
-  #ocrStatus, #foodOcrStatus, #voucherOcrStatus { font-size: 18px; color: #1565C0; min-height: 26px; margin: 4px 0 10px; white-space: pre-wrap; word-break: break-all; }
-  .hint { font-size: 17px; color: #888; }
-  .ocrsec { background: #FFF3E0; border: 2px solid #E65100; border-radius: 12px; padding: 16px; margin-bottom: 20px; }
-  .ocrsec h3 { margin: 0 0 12px; font-size: 22px; color: #5B3A22; }
-  details { margin: 6px 0 10px; }
-  details summary { font-size: 20px; font-weight: bold; color: #5B3A22; cursor: pointer; padding: 8px 0; }
+  .srow .sname { font-size: 21px; font-weight: 700; color: #1E2A32; line-height: 1.35; word-break: break-all; }
+  .srow .stag { font-size: 16px; font-weight: 600; color: #0B5F58; background: #D9EDE9; border-radius: 999px; padding: 3px 12px; display: inline-block; margin-top: 7px; }
+  .srow .schev { font-size: 28px; color: #B9C8C3; flex: none; line-height: 1; }
+  .srow .snum { flex: none; width: 30px; text-align: center; font-size: 20px; font-weight: 700; color: #0F766E; }
+  .storefront-thumb { width: 76px; height: 56px; object-fit: cover; border-radius: 12px; border: 1px solid #E3EAE8; }
+  .storefront-none { display: inline-block; width: 76px; height: 56px; line-height: 56px; text-align: center; border-radius: 12px; border: 1.5px dashed #C9D6D2; color: #93A5AD; font-size: 15px; background: #FAFCFB; }
+  .matchcard { background: #fff; border: 1.5px solid #BFE0DA; border-radius: 18px; padding: 18px 20px; margin: 12px 0; cursor: pointer; box-shadow: 0 3px 14px rgba(30,42,50,.06); }
+  .matchcard .mname { font-size: 22px; font-weight: 700; color: #1E2A32; line-height: 1.4; word-break: break-all; }
+  .matchcard .msub { font-size: 18px; color: #6B7A83; margin-top: 3px; }
+  .matchcard .mmeta { font-size: 19px; margin-top: 7px; }
+  .matchcard a { color: #0F766E; font-weight: 700; font-size: 20px; text-decoration: none; }
+  .bought { font-size: 15px; font-weight: 700; color: #0B5F58; background: #D9EDE9; border-radius: 999px; padding: 3px 11px; vertical-align: 3px; white-space: nowrap; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(18,30,34,.5); z-index: 50; padding: 18px; overflow-y: auto; }
+  .modal .box { background: #fff; border-radius: 24px; padding: 24px 22px; max-width: 560px; margin: 36px auto; font-size: 19px; box-shadow: 0 12px 40px rgba(18,30,34,.25); }
+  .modal .box h2 { word-break: break-all; }
+  .detail-banner { width: 100%; display: block; border-radius: 16px; margin-bottom: 16px; aspect-ratio: 16/9; object-fit: cover; }
+  .detail-photo { max-width: 100%; display: block; border-radius: 14px; margin: 6px 0 14px; }
+  .photolabel { font-weight: 700; margin: 16px 0 4px; }
+  .frow { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid #EEF3F1; }
+  .flabel { flex: none; width: 132px; color: #6B7A83; font-size: 18px; }
+  .fval { flex: 1; min-width: 0; color: #1E2A32; word-break: break-all; }
+  .fval a { color: #0F766E; font-weight: 700; text-decoration: none; }
+  .warn { color: #C62828; font-weight: 700; font-size: 22px; margin: 4px 0 10px; }
+  #deleteStatus { color: #C62828; font-size: 18px; min-height: 26px; margin-top: 10px; }
+  #saveStatus { font-size: 18px; color: #0B5F58; min-height: 26px; margin-top: 10px; }
+  .formhead { display: flex; align-items: center; gap: 8px; margin: 4px 0 18px; }
+  .formhead h2 { flex: 1; text-align: center; margin: 0 56px 0 0; }
+  .backbtn { flex: none; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; background: #fff; border-color: #D5DEDB; color: #1E2A32; display: flex; align-items: center; justify-content: center; }
+  .photocard { background: #fff; border: 1px solid #EDF2F0; border-radius: 20px; box-shadow: 0 3px 16px rgba(30,42,50,.07); padding: 4px 14px; margin: 0 0 22px; }
+  .photoblock { padding: 16px 0; }
+  .photoblock + .photoblock { border-top: 1px solid #EEF3F1; }
+  .photorow { display: flex; align-items: center; gap: 12px; }
+  .picon { flex: none; width: 46px; height: 46px; border-radius: 14px; background: #E2F2F0; color: #0F766E; display: flex; align-items: center; justify-content: center; }
+  .picon svg { width: 27px; height: 27px; }
+  .pmain { flex: 1; min-width: 0; }
+  .ptitle { font-size: 19px; font-weight: 700; color: #1E2A32; line-height: 1.35; word-break: keep-all; }
+  .ptitle .opt { font-size: 15px; font-weight: 600; color: #6B7A83; white-space: nowrap; }
+  .phint { font-size: 16px; color: #6B7A83; margin: 7px 0 0 58px; line-height: 1.45; }
+  .seg { flex: none; display: flex; gap: 4px; background: #EEF3F1; border-radius: 999px; padding: 4px; }
+  .seg button { min-height: 48px; padding: 8px 11px; font-size: 17px; border: none; border-radius: 999px; background: #fff; color: #43565F; box-shadow: 0 1px 3px rgba(30,42,50,.08); }
+  .seg button.seg-cam { background: #0F766E; color: #fff; box-shadow: none; }
+  .photoextra { padding-left: 58px; }
+  .ocrstatus { font-size: 17px; color: #0B5F58; margin: 8px 0 2px; white-space: pre-wrap; word-break: break-all; }
+  .ocrstatus:empty { display: none; }
+  .photoname { font-size: 16px; color: #6B7A83; margin: 8px 0 2px; word-break: break-all; }
+  .photoname:empty { display: none; }
+  #storefrontPhotoPreview img { width: 100%; max-width: 340px; display: block; border-radius: 14px; margin: 10px 0 4px; }
+  details { margin: 10px 0 6px; }
+  details summary { display: flex; align-items: center; font-size: 19px; font-weight: 700; color: #1E2A32; cursor: pointer; padding: 12px 2px; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "›"; margin-left: auto; font-size: 26px; font-weight: 400; color: #93A5AD; line-height: 1; transition: transform .15s ease; }
+  details[open] summary::after { transform: rotate(90deg); }
   @media (max-width: 760px) {
-    body { font-size: 20px; padding: 12px; }
-    .btnrow { flex-direction: column; }
+    body { padding: 16px 14px 40px; }
+    h1 { font-size: 26px; }
     .dcard .dname { font-size: 23px; }
     .srow .sname { font-size: 21px; }
+  }
+  @media (max-width: 400px) {
+    .picon { width: 42px; height: 42px; border-radius: 12px; }
+    .ptitle { font-size: 18px; }
+    .seg button { padding: 8px 10px; font-size: 16px; }
+    .phint { margin-left: 54px; }
+    .photoextra { padding-left: 54px; }
+    .flabel { width: 112px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button, input, select, .searchbox, details summary::after { transition: none; }
   }
 </style>
 </head>
@@ -81,100 +136,134 @@
   <!-- 密码门 -->
   <div id="gate">
     <h1>互联网AI商户统计</h1>
-    <p style="font-size:20px">请输入密码进入</p>
-    <input id="pwdInput" type="password" inputmode="numeric" autocomplete="off" placeholder="4位密码" style="text-align:center;font-size:26px;letter-spacing:8px">
-    <button id="pwdBtn" class="fullbtn green">进 入</button>
+    <p>请输入密码进入</p>
+    <input id="pwdInput" type="password" inputmode="numeric" autocomplete="off" placeholder="4位密码">
+    <button id="pwdBtn" class="fullbtn">进入</button>
     <div id="gateErr"></div>
   </div>
 
   <!-- 首页：只放搜索和添加 -->
   <div id="home" hidden>
     <h1>互联网AI商户统计</h1>
-    <button id="addBtn" class="fullbtn green">＋ 添加商户</button>
-    <input id="search" type="search" placeholder="🔍 输入门头、负责人、营业执照、电话或许可证号搜索">
+    <button id="addBtn" class="fullbtn">＋ 添加商户</button>
+    <div class="searchbox"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#93A5AD" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4-4"/></svg><input id="search" type="search" placeholder="搜索商户：门头 / 负责人 / 电话"></div>
     <div id="notFound">没买过 / 记录里没有这家商户</div>
     <div id="homeResults"></div>
-    <button id="gotoListBtn" class="fullbtn blue">已添加商家（共 0 家）</button>
+    <button id="gotoListBtn" class="fullbtn secondary entrybtn">已添加商家（共 0 家）</button>
     <div id="status"></div>
   </div>
 
   <!-- 已添加商家：单独的列表页 -->
   <div id="listView" hidden>
-    <button id="backHomeBtn" class="fullbtn grey">← 返回首页</button>
+    <button id="backHomeBtn" class="fullbtn secondary">← 返回首页</button>
     <h1>已添加商家</h1>
     <div id="listCount"></div>
     <div class="viewtoggle" id="viewToggle">
-      <button id="viewDetailBtn" type="button" class="active">📇 详细</button>
-      <button id="viewSimpleBtn" type="button">📋 简洁</button>
+      <button id="viewDetailBtn" type="button" class="active">详细</button>
+      <button id="viewSimpleBtn" type="button">简洁</button>
     </div>
-    <input id="listSearch" type="search" placeholder="🔍 在已添加的商家里筛选">
-    <button id="exportBtn" class="fullbtn blue">导出 Excel（带照片）</button>
+    <div class="searchbox"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#93A5AD" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4-4"/></svg><input id="listSearch" type="search" placeholder="在已添加的商家里筛选"></div>
+    <button id="exportBtn" class="fullbtn outline-teal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/></svg>导出 Excel（带照片）</button>
     <div id="listStatus"></div>
     <div id="listCards"></div>
   </div>
 
   <!-- 添加商户表单 -->
-  <div id="formWrap" class="card" hidden>
-    <h2 id="formTitle">添加商户</h2>
-    <label>门头照片（选填）</label>
-    <p class="hint">到店第一时间先拍门头照片。</p>
-    <div class="btnrow">
-      <button id="storefrontCameraBtn" class="orange" type="button">📷 拍照</button>
-      <button id="storefrontAlbumBtn" class="blue" type="button">🖼️ 相册选</button>
+  <div id="formWrap" hidden>
+    <div class="formhead">
+      <button id="formBackBtn" class="backbtn" type="button" aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
+      <h2 id="formTitle">添加商户</h2>
     </div>
-    <input id="storefrontCameraFile" type="file" accept="image/*" capture="environment" hidden>
-    <input id="storefrontAlbumFile" type="file" accept="image/*" hidden>
-    <div id="storefrontPhotoPreview"></div>
-    <div id="storefrontPhotoName" class="hint"></div>
-    <div class="ocrsec">
-      <h3>先拍照识别，自动填好再核对</h3>
-      <label>营业执照识别</label>
-      <div class="btnrow">
-        <button id="licenseCameraBtn" class="orange" type="button">📷 拍照识别</button>
-        <button id="licenseAlbumBtn" class="blue" type="button">🖼️ 相册识别</button>
+    <div class="photocard">
+      <div class="photoblock">
+        <div class="photorow">
+          <span class="picon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.2 5.3 4h13.4L20 9.2"/><path d="M4 9.2a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12v8h13v-8"/><path d="M9.5 20v-4.8h5V20"/></svg></span>
+          <div class="pmain">
+            <div class="ptitle">门头照片 <span class="opt">（选填）</span></div>
+          </div>
+          <div class="seg">
+            <button id="storefrontCameraBtn" class="seg-cam" type="button">拍照</button>
+            <button id="storefrontAlbumBtn" type="button">相册</button>
+          </div>
+        </div>
+        <div class="phint">到店第一时间先拍</div>
+        <input id="storefrontCameraFile" type="file" accept="image/*" capture="environment" hidden>
+        <input id="storefrontAlbumFile" type="file" accept="image/*" hidden>
+        <div class="photoextra">
+          <div id="storefrontPhotoPreview"></div>
+          <div id="storefrontPhotoName" class="photoname"></div>
+        </div>
       </div>
-      <input id="licenseCameraFile" type="file" accept="image/*" capture="environment" hidden>
-      <input id="licenseAlbumFile" type="file" accept="image/*" hidden>
-      <div id="ocrStatus"></div>
-      <p class="hint">识别完请核对一下，认错了直接改。</p>
-      <label>许可证识别</label>
-      <div class="btnrow">
-        <button id="foodCameraBtn" class="orange" type="button">📷 拍照识别</button>
-        <button id="foodAlbumBtn" class="blue" type="button">🖼️ 相册识别</button>
+      <div class="photoblock">
+        <div class="photorow">
+          <span class="picon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5"/><path d="m9.3 14.6 2 2 3.6-4.1"/></svg></span>
+          <div class="pmain">
+            <div class="ptitle">营业执照识别</div>
+          </div>
+          <div class="seg">
+            <button id="licenseCameraBtn" class="seg-cam" type="button">拍照</button>
+            <button id="licenseAlbumBtn" type="button">相册</button>
+          </div>
+        </div>
+        <div class="phint">自动填名称和负责人</div>
+        <input id="licenseCameraFile" type="file" accept="image/*" capture="environment" hidden>
+        <input id="licenseAlbumFile" type="file" accept="image/*" hidden>
+        <div class="photoextra"><div id="ocrStatus" class="ocrstatus"></div></div>
       </div>
-      <input id="foodCameraFile" type="file" accept="image/*" capture="environment" hidden>
-      <input id="foodAlbumFile" type="file" accept="image/*" hidden>
-      <div id="foodOcrStatus"></div>
-      <p class="hint">拍食品经营许可证或小餐饮经营许可证，自动填许可证号。</p>
-      <label>购买截图识别</label>
-      <div class="btnrow">
-        <button id="voucherCameraBtn" class="orange" type="button">📷 拍照识别</button>
-        <button id="voucherAlbumBtn" class="blue" type="button">🖼️ 相册识别</button>
+      <div class="photoblock">
+        <div class="photorow">
+          <span class="picon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5"/><path d="M9.2 12.5h5.6M9.2 16h5.6"/></svg></span>
+          <div class="pmain">
+            <div class="ptitle">许可证识别</div>
+          </div>
+          <div class="seg">
+            <button id="foodCameraBtn" class="seg-cam" type="button">拍照</button>
+            <button id="foodAlbumBtn" type="button">相册</button>
+          </div>
+        </div>
+        <div class="phint">自动填证号、区分类别</div>
+        <input id="foodCameraFile" type="file" accept="image/*" capture="environment" hidden>
+        <input id="foodAlbumFile" type="file" accept="image/*" hidden>
+        <div class="photoextra"><div id="foodOcrStatus" class="ocrstatus"></div></div>
       </div>
-      <input id="voucherCameraFile" type="file" accept="image/*" capture="environment" hidden>
-      <input id="voucherAlbumFile" type="file" accept="image/*" hidden>
-      <div id="voucherOcrStatus"></div>
-      <p class="hint">传购买截图会自动填商品、价格、订单号、下单时间，还会把这张截图当作购买照片。没认出信息也会把照片留下来。</p>
-      <div id="photoName" class="hint"></div>
+      <div class="photoblock">
+        <div class="photorow">
+          <span class="picon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17.5 4.5-4.5 3 3L16 12.5l3 3"/></svg></span>
+          <div class="pmain">
+            <div class="ptitle">购买截图识别</div>
+          </div>
+          <div class="seg">
+            <button id="voucherCameraBtn" class="seg-cam" type="button">拍照</button>
+            <button id="voucherAlbumBtn" type="button">相册</button>
+          </div>
+        </div>
+        <div class="phint">自动填订单号和时间</div>
+        <input id="voucherCameraFile" type="file" accept="image/*" capture="environment" hidden>
+        <input id="voucherAlbumFile" type="file" accept="image/*" hidden>
+        <div class="photoextra">
+          <div id="voucherOcrStatus" class="ocrstatus"></div>
+          <div id="photoName" class="photoname"></div>
+        </div>
+      </div>
     </div>
-    <label>营业执照 *</label>
+    <label for="f-license">营业执照 <span class="req">*</span></label>
     <input id="f-license" type="text" placeholder="例如：西安曲江新区李素科肉丁胡辣汤店">
-    <label>营业执照代码（选填，识别自动填）</label>
+    <label for="f-licenseCode">营业执照代码（选填，识别自动填）</label>
     <input id="f-licenseCode" type="text" placeholder="18位统一社会信用代码">
-    <label>负责人 *</label>
+    <label for="f-person">负责人 <span class="req">*</span></label>
     <input id="f-person" type="text" placeholder="例如：李素科">
-    <label>电话 *</label>
+    <label for="f-phone">电话 <span class="req">*</span></label>
     <input id="f-phone" type="tel" inputmode="tel" placeholder="例如：13991952804">
-    <label>门头（选填）</label>
+    <label for="f-storefront">门头（选填）</label>
     <input id="f-storefront" type="text" placeholder="例如：老李家肉丁胡辣汤">
-    <label>类别</label>
+    <label for="f-category">类别</label>
     <select id="f-category">
       <option>社会餐饮</option>
       <option>小餐饮</option>
       <option>销售企业</option>
       <option>单位食堂</option>
     </select>
-    <label>阶段</label>
+    <label for="f-stage">阶段</label>
     <select id="f-stage">
       <option>已购买未安装</option>
       <option>已安装未推流</option>
@@ -182,50 +271,50 @@
       <option>其他</option>
     </select>
     <input id="f-stageOther" type="text" placeholder="输入自定义阶段" hidden>
-    <label>地址（执照上的住所/经营场所）</label>
+    <label for="f-address">地址（执照上的住所/经营场所）</label>
     <input id="f-address" type="text" placeholder="识别自动填，也可手动填">
-    <label id="foodLicenseLabel">食品经营许可证号（选填）</label>
+    <label id="foodLicenseLabel" for="f-foodLicenseNo">食品经营许可证号（选填）</label>
     <input id="f-foodLicenseNo" type="text" placeholder="例如：JY26101020077255">
-    <label>时间</label>
+    <label for="f-date">时间</label>
     <input id="f-date" type="date">
-    <label>购买商品（选填）</label>
+    <label for="f-product">购买商品（选填）</label>
     <input id="f-product" type="text" placeholder="例如：安康赢摄像头 WIFI套装版">
-    <label>价格（元，选填）</label>
+    <label for="f-price">价格（元，选填）</label>
     <input id="f-price" type="text" inputmode="decimal" placeholder="例如：299">
-    <label>付款状态</label>
+    <label for="f-paystatus">付款状态</label>
     <select id="f-paystatus"><option>待付款（未支付）</option><option>已付款</option></select>
-    <label>订单号（选填）</label>
+    <label for="f-orderNo">订单号（选填）</label>
     <input id="f-orderNo" type="text" placeholder="选填">
-    <label>下单时间（选填）</label>
+    <label for="f-orderTime">下单时间（选填）</label>
     <input id="f-orderTime" type="text" placeholder="例如：2026-12-11 11:25:34">
     <details id="moreFields">
       <summary>更多（受理、施工、推送）</summary>
-      <label>受理阶段</label>
+      <label for="f-acceptStage">受理阶段</label>
       <select id="f-acceptStage"><option>是</option><option>否</option></select>
-      <label>是否现场施工</label>
+      <label for="f-onsite">是否现场施工</label>
       <select id="f-onsite"><option value=""></option><option>是</option><option>否</option></select>
-      <label>是否推送省局监管平台</label>
+      <label for="f-pushed">是否推送省局监管平台</label>
       <select id="f-pushed"><option value=""></option><option>是</option><option>否</option></select>
-      <label>推送单位</label>
+      <label for="f-pushUnit">推送单位</label>
       <input id="f-pushUnit" type="text" placeholder="例如：安康赢">
     </details>
     <div class="btnrow">
-      <button id="saveBtn" class="green">保 存</button>
-      <button id="cancelFormBtn" class="grey">取 消</button>
+      <button id="saveBtn" class="grow">保存</button>
+      <button id="cancelFormBtn" class="secondary">取消</button>
     </div>
-    <div id="saveStatus" style="font-size:18px;color:#1565C0;min-height:26px"></div>
+    <div id="saveStatus"></div>
   </div>
 
   <!-- 重复提醒 -->
   <div id="dupModal" class="modal">
     <div class="box">
-      <p class="warn">⚠️ 这家已经加过了</p>
+      <p class="warn">这家已经加过了</p>
       <p id="dupInfo"></p>
       <p>还要继续加吗？</p>
-      <div class="btnrow">
-        <button id="dupYes" class="orange">还是要加</button>
-        <button id="dupView" class="blue">👀 查看这家</button>
-        <button id="dupNo" class="grey">取 消</button>
+      <div class="btnrow stack">
+        <button id="dupView">查看这家</button>
+        <button id="dupYes" class="secondary">还是要加</button>
+        <button id="dupNo" class="secondary">取消</button>
       </div>
     </div>
   </div>
@@ -245,7 +334,7 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v2.9.1"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v3.0"; /* 页面版本：部署后用它核对线上是不是最新版 */
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
@@ -477,11 +566,11 @@ function renderHome() {
   matches.forEach(function (m) {
     var div = document.createElement("div");
     div.className = "matchcard";
-    div.innerHTML = "<b>" + esc(m.license) + "</b> <span class='bought'>已购买</span><br>" +
-      (m.storefront ? "<span class='hint'>" + esc(m.storefront) + "</span><br>" : "") +
-      "<span>负责人：" + esc(m.person) + "</span><br>" +
-      (m.phone ? "<span>电话：<a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a></span><br>" : "") +
-      ((m.category || m.stage) ? "<span class='hint'>" + esc([m.category, m.stage].filter(Boolean).join(" · ")) + "</span>" : "");
+    div.innerHTML = "<div class='mname'>" + esc(m.license) + " <span class='bought'>已购买</span></div>" +
+      (m.storefront ? "<div class='msub'>" + esc(m.storefront) + "</div>" : "") +
+      "<div class='mmeta'>负责人：" + esc(m.person || "—") + "</div>" +
+      (m.phone ? "<div class='mmeta'><a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a></div>" : "") +
+      ((m.category || m.stage) ? "<span class='dtag'>" + esc([m.category, m.stage].filter(Boolean).join(" · ")) + "</span>" : "");
     div.addEventListener("click", function () { showDetail(m); });
     box.appendChild(div);
   });
@@ -514,9 +603,9 @@ function renderList() {
         "<div class='dbody'>" +
         "<div class='dnum'>序号：" + m.id + "</div>" +
         "<div class='dname'>" + esc(m.license || "—") + "</div>" +
-        (m.storefront ? "<div class='dsub'>门头：" + esc(m.storefront) + "</div>" : "") +
+        (m.storefront ? "<div class='dsub'>" + esc(m.storefront) + "</div>" : "") +
         "<div class='dmeta'>负责人：" + esc(m.person || "—") + "</div>" +
-        "<div class='dmeta'>电话：" + (m.phone ? "<a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a>" : "—") + "</div>" +
+        (m.phone ? "<div class='dmeta'><a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a></div>" : "") +
         ((m.category || m.stage) ? "<span class='dtag'>" + esc([m.category, m.stage].filter(Boolean).join(" · ")) + "</span>" : "") +
         "</div>";
     }
@@ -534,14 +623,14 @@ $("viewDetailBtn").classList.toggle("active", viewMode === "detail");
 $("viewSimpleBtn").classList.toggle("active", viewMode === "simple");
 
 /* ===== 详情（含删除） ===== */
-function fieldRow(label, v) { return v ? "<p><b>" + label + "：</b>" + esc(v) + "</p>" : ""; }
+function fieldRow(label, v) { return v ? "<div class='frow'><span class='flabel'>" + label + "</span><span class='fval'>" + esc(v) + "</span></div>" : ""; }
 function showDetail(m) {
-  var h = (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' alt='门头照片' style='width:100%;border-radius:12px;margin-bottom:6px'>" : "") +
+  var h = (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' alt='门头照片' class='detail-banner'>" : "") +
     "<h2>" + esc(displayName(m)) + "</h2>" +
     fieldRow("营业执照", m.license) +
     fieldRow("营业执照代码", m.licenseCode) +
     fieldRow("负责人", m.person) +
-    (m.phone ? "<p><b>电话：</b><a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a></p>" : "") +
+    (m.phone ? "<div class='frow'><span class='flabel'>电话</span><span class='fval'><a href='tel:" + esc(m.phone) + "'>" + esc(m.phone) + "</a></span></div>" : "") +
     fieldRow("门头", m.storefront) +
     fieldRow("类别", m.category) +
     fieldRow("阶段", m.stage) +
@@ -555,18 +644,18 @@ function showDetail(m) {
     fieldRow("是否现场施工", m.onsite) +
     fieldRow("是否推送省局监管平台", m.pushed) +
     fieldRow("推送单位", m.pushUnit) +
-    (m.photo ? "<p><b>购买凭证照片：</b></p><img src='" + esc(m.photo) + "' alt='购买凭证'>" : "<p class='hint'>没有购买凭证照片</p>") +
-    "<div id='deleteStatus' style='color:#C62828;font-size:18px;min-height:26px'></div>" +
-    "<button id='editBtn' class='fullbtn blue'>✏️ 编辑这家商户</button>" +
-    "<button id='deleteBtn' class='fullbtn red'>删除这家商户</button>" +
-    "<button class='fullbtn grey' onclick=\"document.getElementById('detailModal').style.display='none'\">关 闭</button>";
+    (m.photo ? "<p class='photolabel'>购买凭证照片</p><img src='" + esc(m.photo) + "' alt='购买凭证' class='detail-photo'>" : "<p class='hint'>没有购买凭证照片</p>") +
+    "<div id='deleteStatus'></div>" +
+    "<button id='editBtn' class='fullbtn'>编辑这家商户</button>" +
+    "<button id='deleteBtn' class='fullbtn danger'>删除这家商户</button>" +
+    "<button class='fullbtn secondary' onclick=\"document.getElementById('detailModal').style.display='none'\">关闭</button>";
   $("detailBox").innerHTML = h;
   $("detailModal").style.display = "block";
   var delBtn = $("deleteBtn");
   delBtn.addEventListener("click", function () {
     if (!delBtn.getAttribute("data-armed")) {
       delBtn.setAttribute("data-armed", "1");
-      delBtn.textContent = "⚠️ 确认删除？再点一次就删了";
+      delBtn.textContent = "确认删除？再点一次就删了";
       return;
     }
     doDelete(m.id);
@@ -644,6 +733,7 @@ $("cancelFormBtn").addEventListener("click", function () {
   editingId = null;
   existingPhotoUrl = "";
 });
+$("formBackBtn").addEventListener("click", function () { $("cancelFormBtn").click(); });
 
 /* ===== 购买照片：由购买截图识别设置（拍照/相册） ===== */
 function setPhotoFile(file) {
