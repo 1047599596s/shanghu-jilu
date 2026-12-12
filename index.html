@@ -151,6 +151,7 @@
     <div id="homeResults"></div>
     <button id="gotoListBtn" class="fullbtn secondary entrybtn">已添加商家（共 0 家）</button>
     <div id="status"></div>
+    <div id="verLine" style="text-align:center;color:#8a9a96;font-size:13px;margin-top:18px"></div>
   </div>
 
   <!-- 已添加商家：单独的列表页 -->
@@ -334,7 +335,8 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v3.0.3"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v3.0.4"; /* 页面版本：部署后用它核对线上是不是最新版 */
+document.addEventListener("DOMContentLoaded", function(){ var v=document.getElementById("verLine"); if(v) v.textContent = "互联网AI商户统计 " + APP_VERSION; });
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
@@ -433,7 +435,7 @@ function openEdit(m) {
   if (m.photo) $("photoName").textContent = "已有照片（不换就留着，上面识别可替换）：" + m.photo.split("/").pop();
   if (m.storefrontPhoto) {
     $("storefrontPhotoName").textContent = "已有门头照片（不换就留着）：" + m.storefrontPhoto.split("/").pop();
-    $("storefrontPhotoPreview").innerHTML = "<img src='" + esc(m.storefrontPhoto) + "' alt='门头照片'>";
+    $("storefrontPhotoPreview").innerHTML = "<img src='" + esc(imgUrl(m.storefrontPhoto)) + "' alt='门头照片'>";
   }
   $("detailModal").style.display = "none";
   updateFoodLabel();
@@ -441,6 +443,13 @@ function openEdit(m) {
   $("formWrap").scrollIntoView({ behavior: "smooth" });
 }
 function displayName(m) { return m.storefront || m.license || ""; }
+
+/* 照片显示走镜像，原始地址国内常打不开 */
+function imgUrl(u){
+  if(!u) return u;
+  return u.replace("https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/",
+    "https://gcore.jsdelivr.net/gh/" + OWNER + "/" + REPO + "@main/");
+}
 function normalizeMerchant(m) {
   var d = { id: 0, license: "", licenseCode: "", person: "", phone: "", storefront: "", storefrontPhoto: "", address: "", category: "", stage: "", date: "", purchase: "", orderNo: "", orderTime: "", photo: "", foodLicenseNo: "", acceptStage: "", onsite: "", pushed: "", pushUnit: "" };
   for (var k in d) if (m && m[k] != null) d[k] = m[k];
@@ -631,7 +640,7 @@ function renderList() {
       card.className = "srow";
       card.innerHTML =
         "<span class='snum'>" + m.id + "</span>" +
-        (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' class='storefront-thumb' alt='门头照片'>" : "<span class='storefront-none'>无照片</span>") +
+        (m.storefrontPhoto ? "<img src='" + esc(imgUrl(m.storefrontPhoto)) + "' class='storefront-thumb' alt='门头照片'>" : "<span class='storefront-none'>无照片</span>") +
         "<div class='smain'><div class='sname'>" + esc(m.license || "—") + "</div>" +
         "<span class='stag'>" + esc(m.stage || "—") + "</span></div>" +
         "<span class='schev'>›</span>";
@@ -639,7 +648,7 @@ function renderList() {
       card = document.createElement("div");
       card.className = "dcard";
       card.innerHTML =
-        (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' class='banner' alt='门头照片'>" : "") +
+        (m.storefrontPhoto ? "<img src='" + esc(imgUrl(m.storefrontPhoto)) + "' class='banner' alt='门头照片'>" : "") +
         "<div class='dbody'>" +
         "<div class='dnum'>序号：" + m.id + "</div>" +
         "<div class='dname'>" + esc(m.license || "—") + "</div>" +
@@ -665,7 +674,7 @@ $("viewSimpleBtn").classList.toggle("active", viewMode === "simple");
 /* ===== 详情（含删除） ===== */
 function fieldRow(label, v) { return v ? "<div class='frow'><span class='flabel'>" + label + "</span><span class='fval'>" + esc(v) + "</span></div>" : ""; }
 function showDetail(m) {
-  var h = (m.storefrontPhoto ? "<img src='" + esc(m.storefrontPhoto) + "' alt='门头照片' class='detail-banner'>" : "") +
+  var h = (m.storefrontPhoto ? "<img src='" + esc(imgUrl(m.storefrontPhoto)) + "' alt='门头照片' class='detail-banner'>" : "") +
     "<h2>" + esc(displayName(m)) + "</h2>" +
     fieldRow("营业执照", m.license) +
     fieldRow("营业执照代码", m.licenseCode) +
@@ -684,7 +693,7 @@ function showDetail(m) {
     fieldRow("是否现场施工", m.onsite) +
     fieldRow("是否推送省局监管平台", m.pushed) +
     fieldRow("推送单位", m.pushUnit) +
-    (m.photo ? "<p class='photolabel'>购买凭证照片</p><img src='" + esc(m.photo) + "' alt='购买凭证' class='detail-photo'>" : "<p class='hint'>没有购买凭证照片</p>") +
+    (m.photo ? "<p class='photolabel'>购买凭证照片</p><img src='" + esc(imgUrl(m.photo)) + "' alt='购买凭证' class='detail-photo'>" : "<p class='hint'>没有购买凭证照片</p>") +
     "<div id='deleteStatus'></div>" +
     "<button id='editBtn' class='fullbtn'>编辑这家商户</button>" +
     "<button id='deleteBtn' class='fullbtn danger'>删除这家商户</button>" +
