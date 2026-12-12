@@ -333,9 +333,9 @@ var OWNER = "1047599596s";
 var REPO = "shanghu-jilu";
 var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
-var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
+var API_URL = location.hostname.indexOf("pages.dev") !== -1 ? "/api" : "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v3.0.4"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v3.0.5"; /* 页面版本：部署后用它核对线上是不是最新版 */
 document.addEventListener("DOMContentLoaded", function(){ var v=document.getElementById("verLine"); if(v) v.textContent = "互联网AI商户统计 " + APP_VERSION; });
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
