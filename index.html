@@ -335,7 +335,7 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = location.hostname.indexOf("pages.dev") !== -1 ? "/api" : "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v3.0.5"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v3.0.6"; /* 页面版本：部署后用它核对线上是不是最新版 */
 document.addEventListener("DOMContentLoaded", function(){ var v=document.getElementById("verLine"); if(v) v.textContent = "互联网AI商户统计 " + APP_VERSION; });
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
@@ -468,6 +468,25 @@ function fileToBase64(file) {
     r.onload = function () { resolve(String(r.result).split(",")[1] || ""); };
     r.onerror = reject;
     r.readAsDataURL(file);
+  });
+}
+/* 上传前压缩：长边 1280、JPEG 0.8，几 MB 的原图压到几百 KB，保存快很多；失败用原图 */
+function compressToBase64(file) {
+  return new Promise(function (resolve) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var max = 1280, w = img.width, h = img.height;
+        if (w > max || h > max) { var sc = max / Math.max(w, h); w = Math.round(w * sc); h = Math.round(h * sc); }
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(cv.toDataURL("image/jpeg", 0.8).split(",")[1] || "");
+      } catch (e) { URL.revokeObjectURL(url); fileToBase64(file).then(resolve); }
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); fileToBase64(file).then(resolve); };
+    img.src = url;
   });
 }
 function purchaseText(m) {
@@ -1418,13 +1437,13 @@ async function doSave(m) {
     var body = { password: APP_PASSWORD, action: "save", merchant: m };
     if (selectedPhotoFile) {
       $("saveStatus").textContent = "正在上传照片…";
-      body.photoBase64 = await fileToBase64(selectedPhotoFile);
-      body.photoExt = (selectedPhotoFile.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      body.photoBase64 = await compressToBase64(selectedPhotoFile);
+      body.photoExt = "jpg";
     }
     if (selectedStorefrontPhotoFile) {
       $("saveStatus").textContent = "正在上传门头照片…";
-      body.storefrontPhotoBase64 = await fileToBase64(selectedStorefrontPhotoFile);
-      body.storefrontPhotoExt = (selectedStorefrontPhotoFile.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      body.storefrontPhotoBase64 = await compressToBase64(selectedStorefrontPhotoFile);
+      body.storefrontPhotoExt = "jpg";
     }
     $("saveStatus").textContent = "正在写入记录…";
     var r = await apiCall(body);
