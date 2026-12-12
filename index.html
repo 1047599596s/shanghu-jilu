@@ -334,7 +334,7 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v3.0"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v3.0.1"; /* 页面版本：部署后用它核对线上是不是最新版 */
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
@@ -342,6 +342,8 @@ var SEED = {"merchants":[{"id":1,"license":"西安曲江新区（大明宫）李
 
 /* ===== 状态 ===== */
 var merchants = [];
+var deletedIds = {};   /* 本次打开期间刚删除的 id -> 删除时间；防服务器缓存旧数据把已删商户“复活” */
+var pendingSaved = {}; /* 本次打开期间刚保存的商户 id -> {m, t}；防服务器缓存旧数据把新保存的商户刷没 */
 var pendingMerchant = null;
 var selectedPhotoFile = null;
 var editingId = null;      /* 正在编辑的商户 id；新增时为 null */
@@ -527,7 +529,19 @@ async function loadData(quiet) {
   if (!quiet) $("status").textContent = "正在加载…";
   try {
     var r = await fetchMerchants();
-    merchants = r.merchants.map(normalizeMerchant);
+    /* 服务器数据可能有几分钟缓存延迟：刚删除的别让它复活，刚保存的别让它消失（3 分钟内以本地为准） */
+    var now = Date.now();
+    var fetched = r.merchants.map(normalizeMerchant).filter(function (x) {
+      return !(deletedIds[x.id] && now - deletedIds[x.id] < 180000);
+    });
+    Object.keys(pendingSaved).forEach(function (k) {
+      var p = pendingSaved[k];
+      if (now - p.t >= 180000) { delete pendingSaved[k]; return; }
+      var found = false;
+      for (var i = 0; i < fetched.length; i++) if (fetched[i].id === p.m.id) { fetched[i] = p.m; found = true; break; }
+      if (!found) fetched.push(p.m);
+    });
+    merchants = fetched;
     if (!quiet) $("status").textContent = r.missing ? "表格里还没有数据，显示的是已有商户。" : "";
   } catch (e) {
     if (!quiet) {
@@ -669,6 +683,8 @@ async function doDelete(id) {
   if (btn) btn.disabled = true;
   try {
     await apiCall({ password: APP_PASSWORD, action: "delete", id: id });
+    deletedIds[id] = Date.now();
+    delete pendingSaved[id];
     merchants = merchants.filter(function (x) { return x.id !== id; });
     $("detailModal").style.display = "none";
     renderHome();
@@ -1383,6 +1399,8 @@ async function doSave(m) {
     var idx = -1;
     for (var i = 0; i < merchants.length; i++) if (merchants[i].id === m.id) { idx = i; break; }
     if (idx >= 0) merchants[idx] = m; else merchants.push(m);
+    pendingSaved[m.id] = { m: m, t: Date.now() };
+    delete deletedIds[m.id];
     resetForm();
     $("formWrap").hidden = true;
     showHome();
