@@ -334,7 +334,7 @@ var DATA_PATH = "data/merchants.json";
 var RAW_BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/";
 var API_URL = "https://script.google.com/macros/s/AKfycbxVgwIQYe3UwKh75YHOLzZiGgDJua-EMzohP1QYjcm7qJtK0m_Z_62DWcKdNqafyD6MmQ/exec"; /* v2.3 后端部署版（Version 3）的地址；旧 v2 地址只剩旧代码、无百度识别 */
 var APP_PASSWORD = "6789";
-var APP_VERSION = "v3.0.2"; /* 页面版本：部署后用它核对线上是不是最新版 */
+var APP_VERSION = "v3.0.3"; /* 页面版本：部署后用它核对线上是不是最新版 */
 var TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 var EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
@@ -531,14 +531,18 @@ async function fetchWithTimeout(url, ms) {
   }
 }
 async function fetchMerchants() {
+  /* 多个镜像轮流试，哪个通走哪个（国内各网络封锁情况不同） */
   var urls = [
+    "https://gcore.jsdelivr.net/gh/" + OWNER + "/" + REPO + "@main/" + DATA_PATH,
     "https://cdn.jsdelivr.net/gh/" + OWNER + "/" + REPO + "@main/" + DATA_PATH,
+    "https://fastly.jsdelivr.net/gh/" + OWNER + "/" + REPO + "@main/" + DATA_PATH,
+    "https://testingcf.jsdelivr.net/gh/" + OWNER + "/" + REPO + "@main/" + DATA_PATH,
     RAW_BASE + DATA_PATH + "?t=" + Date.now()
   ];
   var lastErr = null;
   for (var i = 0; i < urls.length; i++) {
     try {
-      var res = await fetchWithTimeout(urls[i], 8000);
+      var res = await fetchWithTimeout(urls[i], 6000);
       if (res.status === 404) continue;
       if (!res.ok) throw new Error("读取失败（" + res.status + "）");
       var data = await res.json();
@@ -568,7 +572,7 @@ async function loadData(quiet) {
   } catch (e) {
     if (!quiet) {
       merchants = JSON.parse(JSON.stringify(SEED.merchants)).map(normalizeMerchant);
-      $("status").textContent = "网络异常，暂时显示已有商户，请检查网络后刷新。";
+      $("status").textContent = "最新数据同步不上，暂时显示已有商户，可正常查看；保存后稍等再刷新确认。";
     }
   }
   renderHome();
