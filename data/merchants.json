@@ -336,6 +336,28 @@
       "onsite": "",
       "pushed": "",
       "pushUnit": "安康赢"
+    },
+    {
+      "id": 17,
+      "license": "1",
+      "licenseCode": "1",
+      "person": "1",
+      "phone": "1",
+      "storefront": "1",
+      "address": "",
+      "category": "社会餐饮",
+      "stage": "已购买未安装",
+      "date": "2026年12月12日",
+      "purchase": "安康赢 ¥299×1件 已付款",
+      "orderNo": "",
+      "orderTime": "",
+      "photo": "",
+      "storefrontPhoto": "https://raw.githubusercontent.com/1047599596s/shanghu-jilu/main/photos/storefront-17-1797062247322.jpg",
+      "foodLicenseNo": "",
+      "acceptStage": "是",
+      "onsite": "",
+      "pushed": "",
+      "pushUnit": "安康赢"
     }
   ]
 }
